@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Centered long pieces in a reading area capped at 60% of the screen height, with a fading edge and a **Keep reading** button. Each piece remembers its scroll position while navigating the feed.
+- Centered long pieces with more space above and below on taller screens. Shorter screens give more room to the writing. A fading edge and **Keep reading** button indicate more text. Each piece remembers its scroll position while navigating the feed.
 - Documented automatic local publishing and inline confirmation in Fragments 0.3.1.
 - Gave each written paragraph a clear gap, preserved extra blank lines and loosened the line spacing. The reading column is slightly narrower on large screens.
 - Removed the sunrise illustration. Moved the date to the top left and Like and Share to the bottom right.

@@ -68,3 +68,17 @@ The default label `reading-v2` separates the new collection policy from the init
 ## E09 · Larger vertical margins
 
 WebKit verified centered top and bottom margins of at least 20% of the screen height within a pixel at 320 × 568, 390 × 844 and 1360 × 890. The final line remained reachable with large type. Chromium's touch test passed for the shorter reading area, including the pause at the bottom and a return swipe. These checks cover navigation and layout. They do not measure reader preference.
+
+## E10 · Responsive reading margins
+
+The WebKit layout test checked the space above and below a long fragment at five viewport heights. Both margins were within one CSS pixel of the targets below. The final line stayed reachable at large type, and the Chromium touch test passed for advancing and returning to a piece.
+
+| Viewport height in CSS pixels | Each margin in CSS pixels |
+| --- | --- |
+| 568 | 93 |
+| 667 | 133 |
+| 830 | 199 |
+| 844 | 203 |
+| 890 | 214 |
+
+These are browser checks using synthetic text. Whether the additional space improves reading comfort remains a matter for reader feedback.

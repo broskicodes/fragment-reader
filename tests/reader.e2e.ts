@@ -48,10 +48,13 @@ try {
   const keys = JSON.parse(readFileSync(join(folder, 'keys.json'), 'utf8'))
   const browser = await webkit.launch()
   try {
-    for (const [width, height] of [
-      [390, 844],
-      [1360, 890],
-      [320, 568],
+    // Expected space above and below the reading window, in CSS pixels.
+    for (const [width, height, margin] of [
+      [390, 844, 203],
+      [1360, 890, 214],
+      [320, 568, 93],
+      [375, 667, 133],
+      [640, 830, 199],
     ]) {
       const page = await browser.newPage({
         viewport: { width, height },
@@ -161,7 +164,7 @@ try {
       await pageNow.getByText(/forgotten about the ferry/).waitFor()
       const frame = (await page.locator('.pages').boundingBox())!
       const bottomMargin = height - frame.y - frame.height
-      assert(frame.y >= height * 0.2 - 1 && bottomMargin >= height * 0.2 - 1)
+      assert(Math.abs(frame.y - margin) <= 1, 'vertical margins should adapt to viewport height')
       assert(Math.abs(frame.y - bottomMargin) <= 1, 'the reading area should stay centered')
       const more = page.getByRole('button', { name: 'Keep reading' })
       await more.waitFor()

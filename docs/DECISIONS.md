@@ -2,9 +2,13 @@
 
 This log preserves the original choices and subsequent revisions. For a future change, add a dated entry with the affected version, evidence, expected effect, tradeoff and condition for revisiting it. Link the corresponding [experiment](EXPERIMENTS.md) and preserve previous decisions.
 
+## D15 · Responsive reading margins · 2026-12-31
+
+The author asked for more open space on the current display and flexibility on smaller screens. Aim for 24% above and below the reading area at around 830 CSS pixels tall. On shorter screens, gradually give more height to the writing so that paragraphs remain easy to follow. Keep the 40rem maximum and room for the controls. This supersedes the fixed proportions in D14. See E10 in the [experiment log](EXPERIMENTS.md).
+
 ## D14 · More space around long pieces · 2026-12-31
 
-After trying D12, the author wanted larger top and bottom margins. The centered reading area now uses up to 60% of the viewport height or 40rem, whichever is smaller. This leaves about one fifth of the screen above and below the text on phones. Keep the type, line spacing, controls and swipe behavior unchanged. Revisit if the shorter area makes large text cumbersome to navigate.
+After trying D12, the author wanted larger top and bottom margins. The initial centered reading area used up to 60% of the viewport height or 40rem, whichever is smaller. This leaves about one fifth of the screen above and below the text on phones. Keep the type, line spacing, controls and swipe behavior unchanged. Revisit if the shorter area makes large text cumbersome to navigate.
 
 ## D12 · Scrolling long pieces · 2026-12-31
 
