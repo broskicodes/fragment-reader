@@ -109,10 +109,10 @@
   position: relative;
   align-self: center;
   min-height: 0;
-  /* Leave more room for lines on short screens. At about 825px tall,
-     the reading area settles at 52% with 24% above and below. */
-  height: clamp(52vh, 17.5rem + 18vh, 68vh);
-  height: clamp(52dvh, 17.5rem + 18dvh, 68dvh);
+  /* Leave more room for lines on short screens. Above about 667px,
+     the reading area settles at 60% with 20% above and below. */
+  height: clamp(60vh, 17.5rem + 18vh, 68vh);
+  height: clamp(60dvh, 17.5rem + 18dvh, 68dvh);
   max-height: min(40rem, 100% - 2.5rem);
   overflow-y: auto;
   overscroll-behavior-y: contain;

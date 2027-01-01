@@ -2,6 +2,12 @@
 
 This log preserves the original choices and subsequent revisions. For a future change, add a dated entry with the affected version, evidence, expected effect, tradeoff and condition for revisiting it. Link the corresponding [experiment](EXPERIMENTS.md) and preserve previous decisions.
 
+## D16 · Refresh and reading margins · 2026-12-31
+
+An edit could invalidate the whole reading sequence, leaving the current page stranded because recommendations skip previously seen pieces. Match the sequence by stable public ID across catalog changes and back it up within this tab. If an older build lost the order and saved only one piece, recover earlier pieces from last-viewed times. Revisits can make the reconstructed order approximate. Revisit if large collections make restoring the sequence slow or storage limits become an issue.
+
+After comparing D15 with D14 the author preferred 20% above and below the writing. Restore that target while keeping the narrower margins on short screens and the maximum reading height on tall ones. Recheck if type or controls change. See [E11](EXPERIMENTS.md). Scoring and reporting versions are unchanged.
+
 ## D15 · Responsive reading margins · 2026-12-31
 
 The author asked for more open space on the current display and flexibility on smaller screens. Aim for 24% above and below the reading area at around 830 CSS pixels tall. On shorter screens, gradually give more height to the writing so that paragraphs remain easy to follow. Keep the 40rem maximum and room for the controls. This supersedes the fixed proportions in D14. See E10 in the [experiment log](EXPERIMENTS.md).

@@ -82,3 +82,9 @@ The WebKit layout test checked the space above and below a long fragment at five
 | 890 | 214 |
 
 These are browser checks using synthetic text. Whether the additional space improves reading comfort remains a matter for reader feedback.
+
+## E11 · Refresh, backscroll and 20% margins
+
+Three regression cases failed on the previous build and passed after D16. They covered a changed catalog with a removed piece, a reload during **Read again**, and recovery from a single saved page. In WebKit, after an edit and again after loss of browser history state, the revised piece opened and the previous liked piece remained reachable. Reloading from the earlier piece preserved forward navigation. A confirmed reset opened the feed at the start.
+
+With synthetic text at large type, the restored scroll fraction was within 2.5 percentage points of the saved position. At heights of 568, 667, 830, 844 and 890 CSS pixels, WebKit measured each margin within one pixel of 93, 133, 166, 169 and 178 pixels respectively. Chromium touch swipes still advanced and returned. These checks cover simulated devices. Recheck on physical phones if toolbar or font changes cause a jump.

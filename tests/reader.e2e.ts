@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { once } from 'node:events'
 import { webkit, type Page } from 'playwright'
+import type { Feed } from '../src/types.ts'
 import { openDatabase } from '../server/sqlite.ts'
 import { publish } from '../server/storage.ts'
 import { sample } from './sample.ts'
@@ -50,11 +51,11 @@ try {
   try {
     // Expected space above and below the reading window, in CSS pixels.
     for (const [width, height, margin] of [
-      [390, 844, 203],
-      [1360, 890, 214],
+      [390, 844, 169],
+      [1360, 890, 178],
       [320, 568, 93],
       [375, 667, 133],
-      [640, 830, 199],
+      [640, 830, 166],
     ]) {
       const page = await browser.newPage({
         viewport: { width, height },
@@ -193,6 +194,19 @@ try {
       assert.deepEqual(await actions.boundingBox(), box)
       assert.deepEqual(await date.boundingBox(), dateBox)
       assert.equal(page.url(), links.at(-1))
+      const fraction = () =>
+        pageNow.evaluate(async (node) => {
+          await document.fonts.ready
+          return node.scrollTop / (node.scrollHeight - node.clientHeight)
+        })
+      const beforeReload = await fraction()
+      await page.reload()
+      await pageNow.getByText(/forgotten about the ferry/).waitFor()
+      const afterReload = await fraction()
+      assert(
+        afterReload > 0 && Math.abs(beforeReload - afterReload) < 0.025,
+        'long piece position changed from ' + beforeReload + ' to ' + afterReload,
+      )
       // Keyboard navigation must stop at the end of the long article before advancing.
       for (let i = 0; i < 32; i++) {
         const remaining = await pageNow.evaluate(
@@ -237,6 +251,71 @@ try {
       await page.getByLabel('Dashboard token').waitFor()
       await page.close()
       console.info('WebKit passed at ' + width + ' × ' + height)
+    }
+    // Two short pieces make the order deterministic and each arrow changes articles.
+    {
+      const page = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+        reducedMotion: 'reduce',
+      })
+      page.setDefaultTimeout(4500)
+      const first = links[1]
+      const second = links[3]
+      const revised = sample[3] + ' A second look.'
+      let edited = false
+      await page.route(origin + '/api/feed', async (route) => {
+        const response = await route.fetch()
+        const feed = (await response.json()) as Feed
+        feed.fragments = feed.fragments.filter((f) => [first, second].includes(origin + '/f/' + f.id))
+        if (edited) {
+          feed.catalog += '-edited'
+          const piece = feed.fragments.find((f) => origin + '/f/' + f.id === second)!
+          piece.revision++
+          piece.text = revised
+        }
+        await route.fulfill({ response, json: feed })
+      })
+      await page.goto(first)
+      const current = (text: string) =>
+        page.locator('article[aria-current=true] .prose').filter({ hasText: text }).textContent()
+      const like = page.getByLabel('Like', { exact: true })
+      await like.click()
+      await page.keyboard.press('ArrowDown')
+      await page.waitForURL(second)
+      assert.equal(await current(sample[3]), sample[3])
+      edited = true
+      for (const loseState of [false, true]) {
+        if (loseState) await page.addInitScript(() => history.replaceState(null, ''))
+        await page.reload()
+        assert.equal(await current(revised), revised)
+        assert.equal(page.url(), second)
+        await page.keyboard.press('ArrowUp')
+        await page.waitForURL(first)
+        assert.equal(await current(sample[1]), sample[1])
+        assert.equal(await like.getAttribute('aria-pressed'), 'true')
+        await page.keyboard.press('ArrowDown')
+        await page.waitForURL(second)
+        assert.equal(await current(revised), revised)
+      }
+      // Reloading from the first page must retain the second, even though both are seen.
+      await page.keyboard.press('ArrowUp')
+      await page.waitForURL(first)
+      await page.reload()
+      assert.equal(await current(sample[1]), sample[1])
+      await page.keyboard.press('ArrowDown')
+      await page.waitForURL(second)
+      assert.equal(await current(revised), revised)
+      await page.getByRole('button', { name: 'Reading preferences' }).click()
+      await page.getByRole('button', { name: 'Reset reading history' }).click()
+      await page.getByRole('button', { name: 'Clear likes and history' }).click()
+      await page.waitForURL(origin + '/')
+      await page.locator('article[aria-current=true]').waitFor()
+      assert.equal(await like.getAttribute('aria-pressed'), 'false')
+      assert.equal(await page.locator('article').count(), 2)
+      assert.equal(await page.locator('.pages').evaluate((node) => node.scrollTop), 0)
+      await page.close()
     }
     for (const signal of ['refusal', 'gpc']) {
       const page = await browser.newPage({ reducedMotion: 'reduce' })

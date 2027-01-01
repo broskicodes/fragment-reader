@@ -6,6 +6,22 @@ export type Preferences = { size: number; dark: boolean; consent?: 'no' }
 export const settingsKey = 'fragments.preferences.1'
 const readingsKey = 'fragments.readings.1'
 const idKey = 'fragments.reader.1'
+const pathKey = 'fragments.path.1'
+
+type PageState = {
+  ids: string[]
+  index: number
+  repeat: boolean
+  offsets: Record<string, { revision: number; fraction: number }>
+}
+
+function tabPath(): PageState | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(pathKey) ?? 'null')
+  } catch {
+    return null
+  }
+}
 
 export function load<T>(key: string, fallback: T): T {
   try {
@@ -45,6 +61,9 @@ export function reset() {
   try {
     localStorage.removeItem(readingsKey)
     localStorage.removeItem(idKey)
+  } catch {}
+  try {
+    sessionStorage.removeItem(pathKey)
   } catch {}
   window.history.replaceState(null, '', '/')
   location.reload()
@@ -132,6 +151,7 @@ export class Trail {
   next?: PickResult
   current?: Current
   initial = 0
+  offsets: PageState['offsets'] = {}
   missing = false
   private active?: AbortController
   constructor(feed: Feed) {
@@ -151,19 +171,69 @@ export class Trail {
       ? data.paces.filter((p) => p >= 100 && p <= 500).slice(-20)
       : []
     const link = location.pathname.match(/^\/f\/([a-f0-9]{16})\/?$/)?.[1]
-    const state = window.history.state
-    if (
-      state?.catalog === feed.catalog &&
-      Array.isArray(state.ids) &&
-      state.ids.every((id: string) => this.items.has(id))
-    ) {
-      this.pages = state.ids.map(direct)
-      this.initial = Math.max(0, Math.min(state.index, this.pages.length - 1))
-    } else if (link && this.items.has(link)) this.pages = [direct(link)]
-    else if (location.pathname !== '/') this.missing = true
-    else this.restart(false)
-    this.plan()
+    if (location.pathname !== '/' && (!link || !this.items.has(link))) {
+      this.missing = true
+      return
+    }
+
+    // The catalog changes on any edit or analysis refresh. The order belongs
+    // to the reader, so match by stable ID and discard only removed pieces.
+    const navigation = performance.getEntriesByType('navigation')[0] as
+      PerformanceNavigationTiming | undefined
+    const reload = navigation?.type === 'reload'
+    const state: PageState | null = window.history.state ?? (reload ? tabPath() : null)
+    const saved = Array.isArray(state?.ids) ? state.ids : []
+    const current = link ?? saved[state?.index ?? 0]
+    if (current && this.items.has(current)) {
+      let ids =
+        saved[state?.index ?? 0] === current
+          ? [...new Set(saved.filter((id) => this.items.has(id)))]
+          : [current]
+      // Older builds could save only the current link after a catalog change.
+      // Recover previously viewed pages once, in approximate last-visit order.
+      if (ids.length === 1 && state?.repeat === undefined && (reload || saved.length === 1)) {
+        const prior = Object.keys(this.history)
+          .filter((id) => id !== current && this.history[id].views > 0)
+          .sort((a, b) => this.history[a].lastSeen - this.history[b].lastSeen)
+        ids = [...prior, current]
+      }
+      this.pages = ids.map(direct)
+      this.initial = ids.indexOf(current)
+      this.repeat = state?.repeat === true
+      for (const id of ids) {
+        const offset = state?.offsets?.[id]
+        if (
+          offset &&
+          offset.revision === this.items.get(id)?.revision &&
+          Number.isFinite(offset.fraction)
+        )
+          this.offsets[id] = offset
+      }
+      this.plan()
+    } else this.restart(false)
   }
+
+  remember() {
+    if (!this.current) return
+    const { position: index, pick } = this.current
+    const state: PageState = {
+      ids: this.pages.map((p) => p.id),
+      index,
+      repeat: this.repeat,
+      offsets: this.offsets,
+    }
+    try {
+      sessionStorage.setItem(pathKey, JSON.stringify(state))
+    } catch {}
+    try {
+      window.history.replaceState(
+        state,
+        '',
+        index === 0 && location.pathname === '/' ? '/' : '/f/' + pick.id,
+      )
+    } catch {}
+  }
+
   private store() {
     save(readingsKey, { history: this.history, paces: this.paces })
   }
@@ -174,6 +244,7 @@ export class Trail {
         r.skips = 0
       }
     this.pages = []
+    this.offsets = {}
     this.next = undefined
     this.initial = 0
     const first = this.ranked()[0]
@@ -223,13 +294,7 @@ export class Trail {
       shared: false,
       changedLike: false,
     }
-    try {
-      window.history.replaceState(
-        { catalog: this.feed.catalog, ids: this.pages.map((p) => p.id), index },
-        '',
-        index === 0 && location.pathname === '/' ? '/' : '/f/' + pick.id,
-      )
-    } catch {}
+    this.remember()
     this.plan()
     this.store()
     this.checkpoint()

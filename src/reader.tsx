@@ -4,6 +4,9 @@ import { Trail, readPreferences, reset, save, settingsKey } from './reading.ts'
 import type { Feed } from './types.ts'
 import './reader.css'
 
+// The reader restores the feed and article offsets after the async feed loads.
+if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual'
+
 const dateFormat = new Intl.DateTimeFormat('en-US', {
   month: 'long',
   day: 'numeric',
@@ -192,16 +195,24 @@ function Book({ trail }: { trail: Trail }) {
     // reading activity without re-entering the fragment or reordering it.
     const scrollText = (event: Event) => {
       if (!trail.current || event.target !== el.children[trail.current.position]) return
+      const page = el.children[trail.current.position]
+      const range = page.scrollHeight - page.clientHeight
+      const { id, revision } = trail.current.fragment
+      if (range > 0)
+        trail.offsets[id] = { revision, fraction: Math.min(1, Math.max(0, page.scrollTop / range)) }
       move()
       sample()
     }
     const visibility = () => {
       if (document.hidden) {
         sample()
-        trail.checkpoint()
+        saveNow()
       } else locate()
     }
-    const saveNow = () => trail.checkpoint()
+    const saveNow = () => {
+      trail.remember()
+      trail.checkpoint()
+    }
     const arrows = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return
       const space = e.key === ' ' && !(e.target as HTMLElement)?.closest('button, input, a')
@@ -215,6 +226,12 @@ function Book({ trail }: { trail: Trail }) {
         e.preventDefault()
         follow(el, trail.current?.position ?? trail.pages.length, dir)
       }
+    }
+    for (const [i, pick] of trail.pages.entries()) {
+      const offset = trail.offsets[pick.id]
+      if (!offset) continue
+      const page = el.children[i]
+      page.scrollTop = offset.fraction * (page.scrollHeight - page.clientHeight)
     }
     el.scrollTop = (el.children[trail.initial] as HTMLElement)?.offsetTop ?? 0
     locate()
@@ -462,7 +479,13 @@ export default function Reader() {
           </p>
           {confirm ? (
             <div className="option">
-              <button className="text-link" onClick={reset}>
+              <button
+                className="text-link"
+                onClick={() => {
+                  book?.finish(false)
+                  reset()
+                }}
+              >
                 Clear likes and history
               </button>
               <button onClick={() => setConfirm(false)}>Cancel</button>

@@ -1,6 +1,6 @@
 # Fragment Reader
 
-A phone-first collection of published pieces from [Fragments for Mac](https://github.com/broskicodes/fragments). Scroll down to read another piece and back up to revisit the sequence you saw. A long piece scrolls within the center of the page. Swipe up or tap **Keep reading** until the last lines are visible. Swipe again to advance. Returning to a piece restores its scroll position within that session. A direct link opens the selected piece first. Each page puts the date at the upper left and Like and Share at the lower right. Use **Aa** to adjust type. Light and dark themes are available. Likes have no public count.
+A phone-first collection of published pieces from [Fragments for Mac](https://github.com/broskicodes/fragments). Scroll down to read another piece and back up to revisit the sequence you saw. A long piece scrolls within the center of the page. Swipe up or tap **Keep reading** until the last lines are visible. Swipe again to advance. Refresh keeps your sequence in this tab, including your position in unchanged pieces. **Aa → Reset reading history → Clear likes and history** starts over and clears likes on this browser. A direct link opens the selected piece first. Each page puts the date at the upper left and Like and Share at the lower right. Use **Aa** to adjust type. Light and dark themes are available. Likes have no public count.
 
 ## Try it locally
 

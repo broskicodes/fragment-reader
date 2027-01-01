@@ -324,6 +324,57 @@ test('backscroll and reload retain pinned order, then a deliberate restart permi
   assert.notEqual(restored.pages[0].id, restored.next!.id)
 })
 
+test('refresh keeps the active piece and both neighbors across catalog edits', (t) => {
+  const { history } = browser(t, '/f/' + b)
+  const feed = collection()
+  history.state = { catalog: 'previous', ids: [a, 'd'.repeat(16), b, c], index: 2 }
+  const after = new Trail(feed)
+  assert.deepEqual(
+    after.pages.map((p) => p.id),
+    [a, b, c],
+  )
+  assert.equal(after.initial, 1)
+  after.enter(after.initial)
+  assert.equal(after.current?.fragment.revision, 2)
+  assert.equal(after.next, undefined)
+})
+
+test('refresh preserves a Read again pass even when every entry was seen', (t) => {
+  browser(t)
+  const feed = collection()
+  const before = new Trail(feed)
+  for (let n = 0; n < 3; n++) before.enter(n)
+  before.restart()
+  before.enter(0)
+  const after = new Trail(feed)
+  assert.equal(after.pages[0].id, before.pages[0].id)
+  assert.ok(after.next)
+})
+
+test('recover an older collapsed trail from last views, without treating a fresh link as a reload', (t) => {
+  const { history } = browser(t, '/f/' + c)
+  const feed = collection()
+  save('fragments.readings.1', {
+    history: {
+      [a]: { views: 1, lastSeen: 200 },
+      [b]: { views: 1, lastSeen: 100 },
+      [c]: { views: 2, lastSeen: 300 },
+    },
+  })
+  assert.deepEqual(
+    new Trail(feed).pages.map((p) => p.id),
+    [c],
+  )
+  history.state = { catalog: feed.catalog, ids: [c], index: 0 }
+  const recovered = new Trail(feed)
+  assert.deepEqual(
+    recovered.pages.map((p) => p.id),
+    [b, a, c],
+  )
+  assert.equal(recovered.initial, 2)
+  assert.equal(recovered.next, undefined)
+})
+
 test('shared links open the requested revision, stale catalog history cannot resurrect a removed link', (t) => {
   browser(t, '/f/' + b)
   const feed = collection()

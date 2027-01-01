@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Centered long pieces with more space above and below on taller screens. Shorter screens give more room to the writing. A fading edge and **Keep reading** button indicate more text. Each piece remembers its scroll position while navigating the feed.
+- Fixed losing previous pages on refresh after an edit. Refresh also retains **Read again** and your position in unchanged pieces.
+- Returned to 20% above and below the reading area on typical screens. Shorter screens give more room to the writing. A fading edge and **Keep reading** button indicate more text. Each piece remembers its scroll position while navigating the feed.
 - Documented automatic local publishing and inline confirmation in Fragments 0.3.1.
 - Gave each written paragraph a clear gap, preserved extra blank lines and loosened the line spacing. The reading column is slightly narrower on large screens.
 - Removed the sunrise illustration. Moved the date to the top left and Like and Share to the bottom right.
