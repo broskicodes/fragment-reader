@@ -64,3 +64,7 @@ The default label `reading-v2` separates the new collection policy from the init
 - The phone test in [swipe.ts](../tests/swipe.ts) checks scrolling within a long piece, a fast swipe near the end, a new swipe to advance and a reverse swipe restoring the previous position. WebKit checks the reading margins, button changes, keyboard navigation, large type and the final line at 320 × 568, 390 × 844 and 1360 × 890. These are browser tests with synthetic text. Physical iPhone behavior remains unverified.
 - A native integration check used the Mac publisher and local credentials created for an isolated SQLite server on a separate port. A single click followed by five seconds left the feed empty. Two clicks created one piece. A confirmed update preserved its ID and returned the exact edited text at revision two.
 - Monitor accidental transitions and whether longer pieces get finished. The smaller visible area changes coverage and scrolling effort, so shifts in completion alone cannot measure ranking quality.
+
+## E09 · Larger vertical margins
+
+WebKit verified centered top and bottom margins of at least 20% of the screen height within a pixel at 320 × 568, 390 × 844 and 1360 × 890. The final line remained reachable with large type. Chromium's touch test passed for the shorter reading area, including the pause at the bottom and a return swipe. These checks cover navigation and layout. They do not measure reader preference.

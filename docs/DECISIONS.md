@@ -2,9 +2,13 @@
 
 This log preserves the original choices and subsequent revisions. For a future change, add a dated entry with the affected version, evidence, expected effect, tradeoff and condition for revisiting it. Link the corresponding [experiment](EXPERIMENTS.md) and preserve previous decisions.
 
+## D14 · More space around long pieces · 2026-12-31
+
+After trying D12, the author wanted larger top and bottom margins. The centered reading area now uses up to 60% of the viewport height or 40rem, whichever is smaller. This leaves about one fifth of the screen above and below the text on phones. Keep the type, line spacing, controls and swipe behavior unchanged. Revisit if the shorter area makes large text cumbersome to navigate.
+
 ## D12 · Scrolling long pieces · 2026-12-31
 
-The author wants margins and an obvious indication that more text is available. Cap the reading area at 72% of the dynamic viewport height or 46rem, with extra clearance for controls on shorter screens. A fading lower edge and **Keep reading** identify overflow. The cue advances the text in overlapping steps and changes at the end.
+The author wants margins and an obvious indication that more text is available. The initial design capped the reading area at 72% of the dynamic viewport height or 46rem, with extra clearance for controls on shorter screens. A fading lower edge and **Keep reading** identify overflow. The cue advances the text in overlapping steps and changes at the end.
 
 Each article scrolls natively inside a vertically snapping feed. Browser gesture handling preserves momentum and allows the next swipe at the boundary to reach the feed. Backtracking preserves the article's position. The first prototype with a single scroller could skip the last lines on a fast swipe. See [E08](EXPERIMENTS.md). Check this behavior on physical phones before assuming identical gesture handling in every browser.
 

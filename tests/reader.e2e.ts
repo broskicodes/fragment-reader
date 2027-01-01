@@ -160,7 +160,9 @@ try {
       await page.goto(links.at(-1)!)
       await pageNow.getByText(/forgotten about the ferry/).waitFor()
       const frame = (await page.locator('.pages').boundingBox())!
-      assert(frame.y > height * 0.12 && frame.y + frame.height < height * 0.88)
+      const bottomMargin = height - frame.y - frame.height
+      assert(frame.y >= height * 0.2 - 1 && bottomMargin >= height * 0.2 - 1)
+      assert(Math.abs(frame.y - bottomMargin) <= 1, 'the reading area should stay centered')
       const more = page.getByRole('button', { name: 'Keep reading' })
       await more.waitFor()
       await capture(page, 'long-' + width)
