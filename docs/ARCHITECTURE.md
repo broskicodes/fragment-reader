@@ -37,5 +37,6 @@ By default the client sends pseudonymous checkpoints from the first view to the 
 ## Running environments
 
 - [Local development](../scripts/dev.ts) binds to `127.0.0.1:4173` by default and uses SQLite. Both `npm run dev` and `npm run preview` use the local data directory described in [deployment](DEPLOYMENT.md). Keep data and credentials outside Git.
+- [Vercel Functions](../api) forward Web Requests to the shared API through a [libSQL adapter](../server/vercel.ts). Production uses Turso over HTTPS. Server-side feature extraction and browser ranking work without a paid model. The [Vercel configuration](../vercel.json) maps shared links and the dashboard to Vite, sets headers and schedules maintenance.
 - The [Worker](../server/worker.ts) adapts the same API to D1. The [configuration](../wrangler.jsonc) defines static assets, rate limiting, AI and scheduled maintenance. [The schema](../migrations/0001.sql) covers publications and impressions.
-- Maintenance runs on local server startup and daily in the configured Worker. It deletes impressions older than 90 days and retries up to five pending analyses when AI is available. A browser reset affects local state. Existing server records age out separately.
+- Maintenance runs on local server startup and daily on Vercel or the configured Worker. It deletes impressions older than 90 days and retries up to five pending analyses when AI is available. A browser reset affects local state. Existing server records age out separately.

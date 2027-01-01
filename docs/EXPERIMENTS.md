@@ -88,3 +88,11 @@ These are browser checks using synthetic text. Whether the additional space impr
 Three regression cases failed on the previous build and passed after D16. They covered a changed catalog with a removed piece, a reload during **Read again**, and recovery from a single saved page. In WebKit, after an edit and again after loss of browser history state, the revised piece opened and the previous liked piece remained reachable. Reloading from the earlier piece preserved forward navigation. A confirmed reset opened the feed at the start.
 
 With synthetic text at large type, the restored scroll fraction was within 2.5 percentage points of the saved position. At heights of 568, 667, 830, 844 and 890 CSS pixels, WebKit measured each margin within one pixel of 93, 133, 166, 169 and 178 pixels respectively. Chromium touch swipes still advanced and returned. These checks cover simulated devices. Recheck on physical phones if toolbar or font changes cause a jump.
+
+## E12 · Deliberate turns at the boundary
+
+The starting build relied on native scroll chaining at an edge. The author experienced accidental advances. In the revised Chromium test a fast fling stopped with the final lines in view. A 40 px touch nudge in each direction stayed on the same page. A large swipe moved between pieces and returned to the saved offset. A wheel event that reached the end followed by seven decreasing deltas did not turn a page. After a pause, 40 px stayed put and 240 px advanced one piece. WebKit navigation and layout checks passed at five sizes. These are synthetic events. Test actual trackpad and phone comfort with the author before changing thresholds again.
+
+## E13 · Vercel storage compatibility
+
+A disposable in-memory libSQL database started with an empty feed. Reapplying the initial schema preserved a publication. An edit retained its ID, a stale write returned 409, and three deliveries of one impression produced one view and one like. The cron credential could expire old events while preserving the publication. Public and cross-role requests could not read private data. This test exercises the Vercel handler locally. Hosted routing, production secrets, GitHub deployment integration and the Mac's live destination require separate verification.

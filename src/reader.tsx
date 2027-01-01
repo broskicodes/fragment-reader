@@ -1,6 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import type { Preferences } from './reading.ts'
 import { Trail, readPreferences, reset, save, settingsKey } from './reading.ts'
+import { atEdge, edgeTolerance, swipeTurn, WheelTurn } from './gesture.ts'
 import type { Feed } from './types.ts'
 import './reader.css'
 
@@ -41,23 +42,73 @@ function Icon({ name }: { name: keyof typeof icons }) {
   )
 }
 
-// Articles keep their own native scroll position. At an edge the browser
-// passes the next gesture to the snapping feed. Keys and taps do the same.
-const edgeTolerance = 2
-
+// Articles keep their own native scroll position. Only an intentional turn
+// scrolls the outer feed. Keys and the tap target can also page through text.
 function follow(scroller: HTMLDivElement, index: number, direction: 1 | -1) {
   const page = scroller.children[index] as HTMLElement
   if (!page) return
-  const bottom = page.scrollHeight - page.clientHeight
-  const within = direction === 1 ? bottom - page.scrollTop : page.scrollTop
   const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
-  if (within > edgeTolerance) {
+  if (!atEdge(page, direction)) {
+    const bottom = page.scrollHeight - page.clientHeight
     const step = direction * page.clientHeight * 0.72
     page.scrollTo({ top: Math.max(0, Math.min(bottom, page.scrollTop + step)), behavior })
     return
   }
   const next = scroller.children[index + direction] as HTMLElement | undefined
   if (next) scroller.scrollTo({ top: next.offsetTop, behavior })
+}
+
+function listenForTurns(el: HTMLDivElement, position: () => number) {
+  const current = () => el.children[position()] as HTMLElement
+  const settled = (page: HTMLElement) => Math.abs(el.scrollTop - page.offsetTop) <= edgeTolerance
+  const burst = new WheelTurn()
+  const wheel = (e: WheelEvent) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return
+    const page = current()
+    // Normalize line and page units before applying the pixel threshold.
+    const scale = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? page.clientHeight : 1
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return
+    const direction = e.deltaY > 0 ? 1 : -1
+    const action = burst.step(e.timeStamp, e.deltaY * scale, atEdge(page, direction), settled(page))
+    if (action === 'native') return
+    e.preventDefault()
+    if (action === 'turn') follow(el, position(), direction)
+  }
+
+  const start = (page: HTMLElement, point: Touch) => ({
+    page,
+    x: point.clientX,
+    y: point.clientY,
+    scrollTop: page.scrollTop,
+    scrollHeight: page.scrollHeight,
+    clientHeight: page.clientHeight,
+  })
+  let touch: ReturnType<typeof start> | undefined
+  const touchStart = (e: TouchEvent) => {
+    const page = current()
+    touch = e.touches.length === 1 && settled(page) ? start(page, e.touches[0]) : undefined
+  }
+  const cancel = () => {
+    touch = undefined
+  }
+  const touchEnd = (e: TouchEvent) => {
+    const from = touch
+    cancel()
+    if (!from || e.touches.length || from.page !== current() || !settled(from.page)) return
+    const point = e.changedTouches[0]
+    const direction = swipeTurn(from, from.page, from.x - point.clientX, from.y - point.clientY)
+    if (direction) follow(el, position(), direction)
+  }
+  el.addEventListener('wheel', wheel, { passive: false })
+  el.addEventListener('touchstart', touchStart, { passive: true })
+  el.addEventListener('touchend', touchEnd, { passive: true })
+  el.addEventListener('touchcancel', cancel, { passive: true })
+  return () => {
+    el.removeEventListener('wheel', wheel)
+    el.removeEventListener('touchstart', touchStart)
+    el.removeEventListener('touchend', touchEnd)
+    el.removeEventListener('touchcancel', cancel)
+  }
 }
 
 // Keep the original separators as text nodes. Only authored returns create
@@ -235,6 +286,7 @@ function Book({ trail }: { trail: Trail }) {
     }
     el.scrollTop = (el.children[trail.initial] as HTMLElement)?.offsetTop ?? 0
     locate()
+    const stopTurns = listenForTurns(el, () => trail.current?.position ?? trail.pages.length)
     const timer = setInterval(sample, 300)
     el.addEventListener('scroll', locate, { passive: true })
     el.addEventListener('scroll', scrollText, { capture: true, passive: true })
@@ -243,6 +295,7 @@ function Book({ trail }: { trail: Trail }) {
     document.addEventListener('visibilitychange', visibility)
     document.addEventListener('keydown', arrows)
     return () => {
+      stopTurns()
       clearInterval(timer)
       clearTimeout(notice.current)
       el.removeEventListener('scroll', locate)

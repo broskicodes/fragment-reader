@@ -1,6 +1,6 @@
 # Fragment Reader
 
-A phone-first collection of published pieces from [Fragments for Mac](https://github.com/broskicodes/fragments). Scroll down to read another piece and back up to revisit the sequence you saw. A long piece scrolls within the center of the page. Swipe up or tap **Keep reading** until the last lines are visible. Swipe again to advance. Refresh keeps your sequence in this tab, including your position in unchanged pieces. **Aa → Reset reading history → Clear likes and history** starts over and clears likes on this browser. A direct link opens the selected piece first. Each page puts the date at the upper left and Like and Share at the lower right. Use **Aa** to adjust type. Light and dark themes are available. Likes have no public count.
+A phone-first collection of published pieces from [Fragments for Mac](https://github.com/broskicodes/fragments). Scroll down to read another piece and back up to revisit the sequence you saw. A long piece scrolls within the center of the page. Swipe up or tap **Keep reading** until the last lines are visible. At the last line, pause and make a fresh swipe or trackpad gesture to advance. Small movements leave the page in place. **Next fragment** turns the page directly. Refresh keeps your sequence in this tab, including your position in unchanged pieces. **Aa → Reset reading history → Clear likes and history** starts over and clears likes on this browser. A direct link opens the selected piece first. Each page puts the date at the upper left and Like and Share at the lower right. Use **Aa** to adjust type. Light and dark themes are available. Likes have no public count.
 
 ## Try it locally
 
@@ -37,7 +37,8 @@ The dashboard shows aggregates. Run `npm run report -- 30` against the local ser
 | --- | --- |
 | `npm run check` | Type-check, build and run deterministic tests |
 | `npx playwright install webkit chromium` | Install the test browsers once |
-| `npm run e2e` | Exercise the reader and dashboard in WebKit at three sizes and check touch swipes in Chromium against a temporary database |
+| `npm run e2e` | Exercise the reader and dashboard in WebKit at five sizes and check touch swipes in Chromium against a temporary database |
+| `npm run build:vercel` | Build the UI and initialize the configured database only on Vercel Production |
 | `npm run worker:check` | Build and dry-run the Worker, then exercise the bundled API in an isolated D1 emulator |
 | `npm run import:local` | Explicitly copy missing saved entries to this Mac's local preview |
 | `npm run preview` | Run the built site against the same local database as development |
@@ -50,4 +51,4 @@ The dashboard shows aggregates. Run `npm run report -- 30` against the local ser
 - [Original proposal](docs/INITIAL-DESIGN.md) · [Decisions](docs/DECISIONS.md) · [Experiments](docs/EXPERIMENTS.md) · [Open questions](docs/OPEN_QUESTIONS.md)
 - [Contributor instructions](AGENTS.md) · [Changelog](CHANGELOG.md)
 
-The initial release has no archive or replies. No live reader study has been run. The production database ID in the configuration is a placeholder.
+The initial release has no archive or replies. No live reader study has been run. The [Vercel deployment](docs/DEPLOYMENT.md#vercel) uses a separate Turso database. The optional Cloudflare configuration has a placeholder D1 ID.

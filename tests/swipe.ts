@@ -40,7 +40,10 @@ export async function checkSwipes(origin: string, links: string[]) {
           const prose = document.querySelector('article[aria-current=true] .prose')
           if (!prose) throw Error('Swipe passed the end of the test feed')
           const bottom = prose.getBoundingClientRect().bottom - viewport.bottom
-          stable = Math.abs(bottom - last) < 0.5 ? stable + 1 : 0
+          const pages = document.querySelector('.pages')!
+          const aligned =
+            Math.abs(pages.scrollTop - (prose.closest('article') as HTMLElement).offsetTop) < 2
+          stable = aligned && Math.abs(bottom - last) < 0.5 ? stable + 1 : 0
           if (stable >= 6) return bottom
           last = bottom
         }
@@ -73,14 +76,44 @@ export async function checkSwipes(origin: string, links: string[]) {
     const end = await swipe(box.height * 0.74, true)
     assert.equal(page.url(), long, 'a fling must stop at the last lines')
     assert(end >= -35 && end <= 2, 'the end should sit inside the reading window')
+    await swipe(40)
+    assert.equal(page.url(), long, 'a small swipe at the bottom must leave the last lines in place')
     await swipe(box.height * 0.7)
     assert.equal(page.url(), short, 'a fresh swipe should advance one fragment')
     assert.equal(await current.textContent(), sample[1])
+    await swipe(-40)
+    assert.equal(page.url(), short, 'a nudge on a short page must not change the fragment')
     const back = await swipe(-box.height * 0.7)
     assert.equal(page.url(), long)
     assert.equal(await current.textContent(), sample.at(-1))
     assert(back >= -35 && back <= 2, 'reverse navigation should return to the last lines')
     console.info('Chromium touch swipes passed')
+    await page.mouse.move(x, box.y + box.height / 2)
+    // Establish a rest partway through the long piece, then let one big wheel
+    // movement reach the last line followed by a stream of momentum events.
+    await page.mouse.wheel(0, -240)
+    assert((await remaining()) > 60)
+    const pause = () => page.waitForTimeout(300)
+    await pause()
+    await page.mouse.wheel(0, 900)
+    for (const delta of [160, 140, 110, 80, 60, 40, 20]) await page.mouse.wheel(0, delta)
+    assert((await remaining()) <= 2)
+    assert.equal(page.url(), long, 'inertia reaching the end cannot turn the page')
+    await pause()
+    await page.mouse.wheel(0, 40)
+    await remaining()
+    assert.equal(page.url(), long, 'ignore a wheel nudge at an edge')
+    await pause()
+    await page.mouse.wheel(0, 240)
+    await page.waitForURL(short)
+    for (const delta of [190, 130, 90, 60, 30]) await page.mouse.wheel(0, delta)
+    await remaining()
+    assert.equal(await current.textContent(), sample[1], 'one gesture turns at most one page')
+    await pause()
+    await page.mouse.wheel(0, -240)
+    await page.waitForURL(long)
+    assert((await remaining()) <= 2, 'on return keep the last lines in view')
+    console.info('Chromium deliberate wheel turns passed')
   } finally {
     await browser.close()
   }

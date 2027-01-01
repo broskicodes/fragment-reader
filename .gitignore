@@ -16,3 +16,4 @@ reports/
 *.db
 *.db-*
 *.pem
+.vercel/

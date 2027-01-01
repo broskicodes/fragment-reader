@@ -31,7 +31,7 @@ const respond = (body: unknown, status = 200) =>
   })
 const error = (status: number, message: string) => respond({ error: message }, status)
 const unauthorized = () => error(401, 'Check your access token.')
-async function allowed(req: Request, key: string | undefined) {
+export async function allowed(req: Request, key: string | undefined) {
   if (!key || key.length < 24) return false
   const auth = req.headers.get('authorization')
   if (!auth || auth.length > 512) return false

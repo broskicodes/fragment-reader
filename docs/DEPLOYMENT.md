@@ -10,6 +10,18 @@ Run `npm run import:local` without arguments only when the author wants a local 
 
 Fragments 0.3.1 reads the local publisher credential from `local/keys.json` automatically and uses it only with `http://127.0.0.1:4173`. No form is required for local use. The analyst credential is for the private dashboard. Never put either credential in a URL. A hosted site has separate credentials and requires explicit configuration.
 
+## Vercel
+
+Use the author's own Vercel account with [GitHub integration](https://vercel.com/docs/git/vercel-for-github) limited to `broskicodes/fragment-reader`. Select the repository root, Vite and Node 24. Use `main` for production. The [project configuration](../vercel.json) supplies the build command, deep links, headers and daily maintenance. An ordinary GitHub push only deploys after the project has been linked.
+
+1. Provision an empty [Turso database](https://vercel.com/marketplace/tursocloud/database) and connect it to **Production** only. Supply `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. The [adapter](../server/vercel.ts) uses libSQL over HTTPS. Keep authoring files, local SQLite data, reports and local credentials off the host.
+2. Set independent random `PUBLISH_TOKEN`, `DASHBOARD_TOKEN` and `CRON_SECRET` values on Production. Each must be 32 to 505 printable ASCII characters with no spaces. Never add a client prefix. Store the publishing credential in the app's Keychain and the dashboard credential separately. Keep previews isolated. With no database configured, a function returns 503.
+3. Run `npm run check` and `npm run e2e`. The production build applies the idempotent [initial schema](../migrations/0001.sql) to the configured database. It inserts no rows. Apply future changes as explicit migrations and maintain rollback compatibility. Redeploy when credentials change.
+4. Before connecting the writer, verify a fresh HTTPS feed has zero fragments, private endpoints return 401 without credentials and a new UUID returns 404 with publisher authorization. Check that a valid dashboard key returns the aggregate report and shared routes return the HTML shell. Never send local writing to test a deployment.
+5. Configure the writer with the canonical production HTTPS origin. Only explicitly confirmed snapshots belong on the public site. A local receipt does not prove a public copy exists. Publishing twice must update the same public link. Use a disposable test database to test writes.
+
+[Daily cleanup](https://vercel.com/docs/cron-jobs/manage-cron-jobs) calls `/api/maintenance` with the cron credential and deletes impression rows older than 90 days. Check job logs and provider retention independently. A warm function instance limits bursts to 120 requests per minute per forwarded address. Use Vercel Firewall rules for distributed traffic. The local analysis engine runs on Vercel. Optional Workers AI requires the separate configuration below. Roll back code from the project's Deployments view and check schema compatibility. A code rollback leaves the database intact.
+
 ## Cloudflare
 
 Provisioning a public site is a separate step. Check the account, billing and destination before executing these commands. The checked-in database ID is intentionally a placeholder. The dry run validates a bundle without deploying.

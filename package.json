@@ -10,6 +10,7 @@
     "import:local": "node --import tsx scripts/import-local.ts",
     "dev": "node --import tsx scripts/dev.ts",
     "build": "tsc --noEmit && vite build",
+    "build:vercel": "npm run build && node --import tsx scripts/migrate-vercel.ts",
     "test": "node --import tsx --test tests/*.test.ts",
     "check": "npm run build && npm test",
     "preview": "node --import tsx scripts/dev.ts --built",
@@ -20,6 +21,7 @@
   },
   "dependencies": {
     "@fontsource-variable/source-serif-4": "^6.0.3",
+    "@libsql/client": "^0.18.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

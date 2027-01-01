@@ -2,6 +2,14 @@
 
 This log preserves the original choices and subsequent revisions. For a future change, add a dated entry with the affected version, evidence, expected effect, tradeoff and condition for revisiting it. Link the corresponding [experiment](EXPERIMENTS.md) and preserve previous decisions.
 
+## D18 · Hosting under the author's account · 2026-12-31
+
+Use the author's Vercel project linked to their GitHub repository and a separate Turso database. This preserves SQLite queries, ownership and deployment controls. Publishing starts empty and requires explicit confirmation for every piece. Keep the local preview independent. Vercel runs the existing local feature analysis. Revisit semantic enrichment if the relevance tests warrant the cost. See [E13](EXPERIMENTS.md).
+
+## D17 · Intentional page turns · 2026-12-31
+
+The author found it too easy to leave a long piece accidentally. Retain native movement within each article and require a new outward gesture at its boundary. Initially use 180 ms of quiet between wheel bursts and 120 CSS pixels of travel. A touch swipe must travel 20% of the reading window, clamped to 72–110 pixels. Taps and keys remain available. Revisit if readers get stuck or skip the ending. See [E12](EXPERIMENTS.md).
+
 ## D16 · Refresh and reading margins · 2026-12-31
 
 An edit could invalidate the whole reading sequence, leaving the current page stranded because recommendations skip previously seen pieces. Match the sequence by stable public ID across catalog changes and back it up within this tab. If an older build lost the order and saved only one piece, recover earlier pieces from last-viewed times. Revisits can make the reconstructed order approximate. Revisit if large collections make restoring the sequence slow or storage limits become an issue.

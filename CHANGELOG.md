@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Require a fresh, deliberate gesture at the end of a fragment. Small nudges and leftover momentum stay on the same page.
+- Added Vercel Functions, a Turso database adapter and daily cleanup. Hosted data starts empty and stays separate from local preview.
+
 - Fixed losing previous pages on refresh after an edit. Refresh also retains **Read again** and your position in unchanged pieces.
 - Returned to 20% above and below the reading area on typical screens. Shorter screens give more room to the writing. A fading edge and **Keep reading** button indicate more text. Each piece remembers its scroll position while navigating the feed.
 - Documented automatic local publishing and inline confirmation in Fragments 0.3.1.
