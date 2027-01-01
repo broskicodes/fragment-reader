@@ -1,0 +1,424 @@
+/* Keep the dashboard isolated from the full-height, scroll-snapping reader. */
+body:has(.studio) {
+  background: #fbfaf7;
+  overflow: auto;
+  margin: 0;
+  color-scheme: light;
+}
+body:has(.studio) #root {
+  height: auto;
+}
+.studio {
+  --paper: #fbfaf7;
+  --ink: #302f2d;
+  --faint: #6f6a62;
+  --rule: #dcd7ce;
+  --accent: #a34e30;
+  --serif: 'Source Serif 4', 'Source Serif 4 Variable', Georgia, serif;
+  width: min(1100px, 92%);
+  margin: 0 auto;
+  padding: 0 0 5rem;
+  color: var(--ink);
+  font:
+    15px/1.55 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.studio *,
+.studio *::before,
+.studio *::after {
+  box-sizing: border-box;
+}
+.studio :is(h1, h2, h3, dd, dt, dl, p) {
+  margin: 0;
+}
+.studio :is(h1, h2, h3) {
+  font-family: var(--serif);
+  font-weight: 430;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+.studio h1 {
+  font-size: clamp(2.05rem, 4vw, 3rem);
+  letter-spacing: -0.04em;
+}
+.studio h2 {
+  font-size: 1.55rem;
+  letter-spacing: -0.025em;
+}
+.studio h3 {
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+.studio :is(dt, small, p, output, .dash-axis) {
+  font:
+    400 0.83rem/1.6 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+  letter-spacing: 0.003em;
+}
+.studio p {
+  margin-block: 0.6rem;
+  max-width: 72ch;
+}
+.studio [role='alert'] {
+  color: #982514;
+}
+.studio a {
+  color: var(--accent);
+  text-underline-offset: 0.22em;
+}
+.studio > header,
+.studio .dash-row,
+.studio .dash-actions,
+.studio .dash-axis {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+.studio > header {
+  padding: 1.1rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.studio > header a {
+  font: 500 1.55rem var(--serif);
+  letter-spacing: -0.055em;
+  color: var(--ink);
+  text-decoration: none;
+}
+.studio :is(button, select, input) {
+  color: var(--ink);
+  font:
+    500 0.84rem/1.3 system-ui,
+    sans-serif;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 0.4rem;
+  padding: 0.6rem 0.8rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 40px;
+}
+.studio :is(button, select, summary) {
+  cursor: pointer;
+}
+.studio button:disabled,
+.studio select:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.studio :is(button:not(:disabled), summary, a):hover {
+  color: var(--accent);
+}
+.studio :focus-visible,
+.dash-chart:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.studio .dash-actions {
+  gap: 0.45rem;
+  justify-content: flex-start;
+}
+.studio .dash-login {
+  max-width: 390px;
+  margin: clamp(4rem, 17vh, 13rem) auto 0;
+}
+.studio .dash-login p {
+  font-size: 0.97rem;
+  margin: 1rem 0 2rem;
+}
+.studio .dash-login label {
+  display: block;
+  margin-bottom: 0.45rem;
+  font-weight: 500;
+  font-size: 0.87rem;
+}
+.studio .dash-login input,
+.studio .dash-login button {
+  display: block;
+  width: 100%;
+  padding: 0.82rem 1rem;
+  min-height: 48px;
+}
+.studio .dash-login input {
+  font-size: 1rem;
+  background: #fff;
+  border: 1px solid #b6aea1;
+}
+.studio .dash-login button {
+  margin-top: 0.9rem;
+  background: var(--ink);
+  color: white;
+  border: none;
+  font-size: 0.93rem;
+}
+.studio .dash-login button:hover {
+  background: var(--accent);
+  color: white;
+}
+.studio .dash-heading {
+  padding: clamp(1.6rem, 5vh, 3.2rem) 0 0.8rem;
+}
+.studio nav {
+  display: flex;
+  gap: clamp(0.7rem, 3vw, 2.1rem);
+  border-bottom: 1px solid var(--rule);
+}
+.studio nav button {
+  padding: 0.85rem 0;
+  margin-bottom: -1px;
+  font-size: 0.9rem;
+  font-weight: 450;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--faint);
+}
+.studio nav button[aria-current] {
+  color: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.studio .dash-numbers,
+.studio .dash-outcomes {
+  display: grid;
+  gap: 1.3rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 1.8rem 0;
+}
+.studio .dash-numbers dd {
+  font: 460 clamp(2rem, 3.4vw, 2.7rem)/1.3 var(--serif);
+  letter-spacing: -0.04em;
+}
+.studio .dash-outcomes {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  padding: 1.1rem 0 0.55rem;
+  gap: 1rem;
+}
+.studio .dash-outcomes dd {
+  font-size: 1.2rem;
+  font-weight: 500;
+}
+.studio .dash-outcomes dd small {
+  display: block;
+  font-size: 0.78rem;
+}
+.studio :is(.dash-trend, .dash-block) {
+  padding: 1.6rem 0;
+}
+.studio :is(.dash-trend, .dash-cohort, article, details, .dash-trend + section) {
+  border-top: 1px solid var(--rule);
+}
+.studio .dash-empty {
+  padding: 3rem 0;
+}
+.studio .dash-trend output {
+  display: block;
+  color: var(--accent);
+  margin-top: 0.3rem;
+}
+.studio .dash-chart {
+  height: clamp(120px, 20vh, 220px);
+  margin: 1.35rem 0.5rem 0.7rem 2.8rem;
+  position: relative;
+  background: linear-gradient(to bottom, var(--rule) 1px, transparent 1px) repeat-y 0 0 / 100% 50%;
+  border-bottom: 1px solid var(--rule);
+  color: var(--accent);
+}
+.studio .dash-chart svg,
+.studio .dash-chart input[type='range'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+}
+.studio .dash-chart input[type='range'] {
+  cursor: crosshair;
+  opacity: 0;
+}
+.studio .dash-chart i {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  transform: translate(-50%, 50%);
+  background: var(--accent);
+  border: 2px solid var(--paper);
+}
+.studio :is(.dash-min, .dash-max) {
+  position: absolute;
+  right: calc(100% + 0.6rem);
+  font-size: 0.75rem;
+  color: var(--faint);
+}
+.studio .dash-max {
+  top: -0.65em;
+}
+.studio .dash-min {
+  bottom: -0.65em;
+}
+.studio .dash-axis {
+  margin-left: 2.8rem;
+}
+.studio .dash-cohort,
+.studio article {
+  padding: 1.3rem 0;
+  margin-top: 1rem;
+  overflow-wrap: anywhere;
+}
+.studio .dash-cohort h3 small {
+  margin-left: 0.4rem;
+}
+.studio .dash-block .dash-row label {
+  font-size: 0.84rem;
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.studio input[type='checkbox'] {
+  margin: 0;
+  min-height: auto;
+  accent-color: var(--accent);
+}
+.studio .dash-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.8rem;
+}
+.studio table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+  margin-top: 0.6rem;
+}
+.studio th,
+.studio td {
+  text-align: right;
+  border-bottom: 1px solid var(--rule);
+  padding: 0.7rem 0.25rem;
+}
+.studio th {
+  font-weight: 500;
+}
+.studio thead th {
+  color: var(--faint);
+  font-weight: 400;
+}
+.studio tr th:first-child {
+  text-align: left;
+  padding-left: 0;
+  overflow-wrap: anywhere;
+}
+.studio tr :last-child {
+  padding-right: 0;
+}
+.studio details:first-of-type {
+  margin-top: 1.3rem;
+}
+.studio details[open] {
+  padding-bottom: 1rem;
+}
+.studio summary {
+  display: grid;
+  align-items: baseline;
+  grid-template-columns: 1fr auto;
+  gap: 0.8rem;
+  padding: 1.05rem 0;
+  list-style: none;
+}
+.studio summary::-webkit-details-marker {
+  display: none;
+}
+.studio summary span {
+  font: 1.1rem/1.4 var(--serif);
+  overflow-wrap: anywhere;
+}
+.studio summary > small::after {
+  content: '+';
+  margin-left: 0.85rem;
+  color: var(--accent);
+}
+.studio details[open] summary > small::after {
+  content: '−';
+}
+.studio .dash-preview {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1rem 0 1.5rem;
+}
+.studio .dash-preview > button {
+  display: flex;
+  text-align: left;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.studio .dash-preview small {
+  color: var(--accent);
+  white-space: nowrap;
+}
+.studio .dash-bars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.3rem;
+  font-size: 0.78rem;
+  color: var(--faint);
+}
+.studio progress {
+  width: 62px;
+  height: 6px;
+  accent-color: var(--accent);
+  vertical-align: middle;
+}
+.studio article h3 {
+  margin: 0.45rem 0;
+  max-width: 68ch;
+}
+@media (max-width: 860px) {
+  .studio .dash-pair {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .studio .dash-outcomes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 580px) {
+  .studio .dash-numbers {
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  .studio nav {
+    justify-content: space-between;
+    gap: 0;
+  }
+  .studio nav button,
+  .studio table {
+    font-size: clamp(0.7rem, 3.15vw, 0.84rem);
+  }
+  .studio :is(button, select) {
+    padding: 0.5rem 0.55rem;
+    font-size: 0.79rem;
+  }
+  .studio .dash-block .dash-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .studio input[type='search'] {
+    font-size: 1rem;
+  }
+  .studio .dash-cohort h3 small {
+    display: block;
+    margin: 0.25rem 0;
+  }
+  .studio .dash-outcomes dt {
+    font-size: 0.76rem;
+  }
+}
