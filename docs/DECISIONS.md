@@ -1,6 +1,16 @@
 # Decision log
 
-These choices describe the initial implementation. For a future change, add a dated entry with the affected version, evidence, expected effect, tradeoff and condition for revisiting it. Link the corresponding [experiment](EXPERIMENTS.md) and preserve previous decisions.
+This log preserves the original choices and subsequent revisions. For a future change, add a dated entry with the affected version, evidence, expected effect, tradeoff and condition for revisiting it. Link the corresponding [experiment](EXPERIMENTS.md) and preserve previous decisions.
+
+## Reader layout and reporting · `reading-v2` · 2026-12-31
+
+These changes follow author direction. See [E06](EXPERIMENTS.md) for local checks and open measurement questions. The ranking and analysis versions remain unchanged.
+
+| ID | Choice and rationale | When to revisit |
+| --- | --- | --- |
+| D08 | Remove the sunrise and place the date at the upper left and Like and Share at the lower right. This reserves the central area for the writing. | Check the first and final lines of long pieces with large type, small screens and mobile safe areas. |
+| D09 | Use one persistent loopback collection for development and preview. An explicit one-time local import copies missing nonempty entries with their original dates. Test fixtures stay isolated. D02 still governs hosted publication. | Review the import policy if the author needs subsequent edits to transfer automatically. Avoid exposing the local database or its contents. |
+| D10 | Replace D06’s opt-in prompt with default reporting from the first view. Honor a prior refusal or browser Global Privacy Control silently. Keep local ranking, deduplication and aggregate reports. Use a distinct measurement period because observed traffic now includes more opening views. | Review disclosures and applicable privacy requirements before public deployment. Compare only periods with compatible reporting rules. |
 
 ## Initial implementation
 
@@ -11,7 +21,7 @@ These choices describe the initial implementation. For a future change, add a da
 | D03 | Calculate relationships once per catalog and rank on the reader's device. This supports a first reader with no shared interaction history. The catalog contains every public piece, with a quadratic number of pairwise scores. | Measure cold build time, memory and mobile transfer size as the collection grows. |
 | D04 | Retain separate subject, theme, tone, style and length scores. Use local features immediately and enrich published snapshots when configured. The subject-only variant provides a simpler comparison. | Test whether additional dimensions improve choices on unseen writing. Local cues struggle with subtle themes. |
 | D05 | Use explicit likes as the strongest signal. Limit passive evidence, compare favorites with actual exposures and reserve some slots for discovery. A single action has several plausible interpretations. | Review false skips on short pieces, monotonous sequences and sensitivity to changes in reading pace. |
-| D06 | Keep personalization local and centralize opt-in measurements. Store one evolving checkpoint per impression so duplicate deliveries cannot inflate counts. Reports contain summaries. | Audit consent, retention and data quality before launch. Voluntary reporting limits how broadly we can generalize findings. |
+| D06 | Original reporting policy, superseded by D10. Keep personalization local and centralize opt-in measurements. Store one evolving checkpoint per impression so duplicate deliveries cannot inflate counts. Reports contain summaries. | Audit consent, retention and data quality before launch. Voluntary reporting limits how broadly we can generalize findings. |
 | D07 | Keep the dashboard with the reader and give it separate authorization. Share the ranker with the inspector so previews follow the actual decision logic. | Separate hosting if access requirements or release schedules diverge. |
 
 See [architecture](ARCHITECTURE.md) for interfaces, [recommendations](RECOMMENDATIONS.md) for coefficients and [open questions](OPEN_QUESTIONS.md) for unresolved tradeoffs.

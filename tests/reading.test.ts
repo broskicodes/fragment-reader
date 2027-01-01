@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict'
 import test, { type TestContext } from 'node:test'
 import { ALGORITHM_VERSION } from '../src/recommend.ts'
-import { assign, Attention, load, reset, save, settingsKey, Trail } from '../src/reading.ts'
+import {
+  assign,
+  Attention,
+  load,
+  readPreferences,
+  reset,
+  save,
+  settingsKey,
+  Trail,
+} from '../src/reading.ts'
 import type { Feed, Impression } from '../src/types.ts'
 
 const [a, b, c] = ['a'.repeat(16), 'b'.repeat(16), 'c'.repeat(16)]
@@ -20,7 +29,6 @@ function collection(lengths = [45, 30, 5]): Feed {
     catalog: 'catalog-one',
     experiment: 'first',
     controlPercent: 0,
-    demo: true,
   }
 }
 
@@ -58,6 +66,8 @@ function browser(t: TestContext, pathname = '/') {
     },
   }
   const globals = {
+    navigator: { globalPrivacyControl: false },
+    matchMedia: () => ({ matches: true }),
     localStorage: storage,
     location,
     window: { history, location },
@@ -74,7 +84,15 @@ function browser(t: TestContext, pathname = '/') {
       else Reflect.deleteProperty(globalThis, name)
     })
   }
-  return { values, calls, history, location, storage, last: () => calls.at(-1)!.body }
+  return {
+    values,
+    calls,
+    history,
+    location,
+    storage,
+    privacy: globals.navigator,
+    last: () => calls.at(-1)!.body,
+  }
 }
 
 function dwell(attention: Attention, ms: number, start = 0, end = 1) {
@@ -134,8 +152,8 @@ test('experiment assignment stays stable across sessions and honors control endp
   assert.equal(assign(a, feed), 'personalized')
   assert.equal(assign(a, { ...feed, controlPercent: 100 }), 'semantic')
   feed.controlPercent = 50
-  const first = new Trail(feed, 'no')
-  const later = new Trail(feed, 'no')
+  const first = new Trail(feed)
+  const later = new Trail(feed)
   assert.equal(later.readerId, first.readerId)
   assert.equal(later.variant, first.variant)
   assert.notEqual(later.sessionId, first.sessionId)
@@ -143,60 +161,92 @@ test('experiment assignment stays stable across sessions and honors control endp
   assert.deepEqual(new Set(variants), new Set(['semantic', 'personalized']))
 })
 
-test('unknown and declined consent keep personalization local, including after reload', (t) => {
+test('earlier explicit refusal survives appearance changes, reload and a history reset', (t) => {
   const { calls } = browser(t)
-  const trail = new Trail(collection(), 'unknown')
+  save(settingsKey, { consent: 'no', dark: false, size: 0 })
+  const prefs = readPreferences()
+  assert.deepEqual(prefs, { dark: false, size: 0, consent: 'no' })
+  save(settingsKey, { ...prefs, size: 2, dark: true })
+  assert.deepEqual(readPreferences(), { dark: true, size: 2, consent: 'no' })
+  const trail = new Trail(collection())
   trail.enter(0)
   trail.act('like')
   assert.equal(trail.next?.id, c)
   assert.equal(trail.next?.anchor, a)
-  trail.consentTo('no')
   trail.act('share')
   dwell(trail.current!.attention, 15000)
   trail.finish(true)
-  const later = new Trail(collection(), 'no')
+  const later = new Trail(collection())
   assert.equal(later.history[a].liked, true)
   assert.equal(later.history[a].shared, true)
   assert.equal(later.history[a].reads, 1)
+  later.enter(0)
+  reset()
+  new Trail(collection()).enter(0)
   assert.equal(calls.length, 0)
 })
 
-test('opting in starts a fresh impression with no previous timing or actions, opting out aborts sends', (t) => {
+test('new and previously undecided visitors report only new impressions, without uploading history', (t) => {
   const { calls, last } = browser(t)
-  const trail = new Trail(collection(), 'no')
-  trail.enter(0)
-  const before = trail.current!.impressionId
-  trail.act('like')
-  trail.act('share')
-  dwell(trail.current!.attention, 8000)
-  trail.checkpoint()
+  assert.deepEqual(readPreferences(), { size: 1, dark: true })
+  save(settingsKey, { consent: 'unknown', size: 2, dark: false })
+  assert.deepEqual(readPreferences(), { size: 2, dark: false })
+  save('fragments.readings.1', {
+    history: {
+      [a]: { liked: true, shared: true, reads: 1, views: 1, lastSeen: 1000, skips: 0, engagement: 1 },
+    },
+    paces: [210],
+  })
+  const trail = new Trail(collection())
   assert.equal(calls.length, 0)
-  trail.consentTo('yes')
-  assert.equal(calls.length, 1)
-  const first = last()
-  assert.notEqual(first.impressionId, before)
-  assert.equal(first.sequence, 1)
-  assert.equal(first.activeMs, 0)
-  assert.equal(first.coverage, 0)
-  assert.equal(first.liked, false)
-  assert.equal(first.shared, false)
   assert.equal(trail.history[a].liked, true)
-  trail.consentTo('no')
-  assert.equal(calls[0].init.signal!.aborted, true)
-  trail.checkpoint()
-  trail.enter(1)
-  trail.act('share')
+  trail.enter(0)
   assert.equal(calls.length, 1)
-  trail.consentTo('yes')
-  assert.equal(calls.length, 2)
-  assert.notEqual(last().impressionId, first.impressionId)
-  assert.equal(calls[1].init.signal!.aborted, false)
+  assert.notEqual(last().id, a)
+  assert.equal(last().sequence, 1)
+  assert.equal(last().activeMs, 0)
+  assert.equal(last().coverage, 0)
+  assert.equal(last().liked, false)
+  assert.equal(last().shared, false)
+  assert.ok(!('history' in last()))
 })
 
-test('opted-in checkpoints share a stable key, ordered sequence, rank context and no fragment text', (t) => {
+test('Global Privacy Control silently suppresses activity even for a previously participating reader', (t) => {
+  const { privacy, calls } = browser(t)
+  save(settingsKey, { consent: 'yes' })
+  privacy.globalPrivacyControl = true
+  const trail = new Trail(collection())
+  trail.enter(0)
+  trail.act('like')
+  trail.enter(1)
+  assert.equal(trail.current!.pick.id, c)
+  assert.equal(calls.length, 0)
+  privacy.globalPrivacyControl = false
+  trail.finish(true)
+  assert.equal(calls.length, 0, 'the same session cannot backfill its history')
+  const fresh = new Trail(collection())
+  fresh.enter(fresh.initial)
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].body.sessionId, fresh.sessionId)
+})
+
+test('privacy changes stop pending sends and prevent later checkpoints in the same session', (t) => {
+  const { calls, privacy } = browser(t)
+  const trail = new Trail(collection())
+  trail.enter(0)
+  assert.equal(calls.length, 1)
+  privacy.globalPrivacyControl = true
+  trail.act('share')
+  assert.equal(calls[0].init.signal!.aborted, true)
+  privacy.globalPrivacyControl = false
+  trail.enter(1)
+  assert.equal(calls.length, 1)
+})
+
+test('default checkpoints share a stable key, ordered sequence, rank context and no fragment text', (t) => {
   const { calls, last } = browser(t)
   const feed = collection()
-  const trail = new Trail(feed, 'yes')
+  const trail = new Trail(feed)
   assert.equal(calls.length, 0, 'planning or preloading is not a view')
   trail.enter(0)
   trail.enter(0)
@@ -241,7 +291,7 @@ test('opted-in checkpoints share a stable key, ordered sequence, rank context an
 test('backscroll and reload retain pinned order, then a deliberate restart permits rereads', (t) => {
   const { location } = browser(t)
   const feed = collection()
-  const trail = new Trail(feed, 'no')
+  const trail = new Trail(feed)
   trail.enter(0)
   trail.act('like')
   trail.enter(1)
@@ -259,7 +309,7 @@ test('backscroll and reload retain pinned order, then a deliberate restart permi
     trail.pages.map((p) => p.id),
     [a, c, b],
   )
-  const restored = new Trail(feed, 'no')
+  const restored = new Trail(feed)
   assert.equal(restored.initial, 1)
   assert.deepEqual(
     restored.pages.map((p) => p.id),
@@ -277,11 +327,11 @@ test('backscroll and reload retain pinned order, then a deliberate restart permi
 test('shared links open the requested revision, stale catalog history cannot resurrect a removed link', (t) => {
   browser(t, '/f/' + b)
   const feed = collection()
-  const trail = new Trail(feed, 'yes')
+  const trail = new Trail(feed)
   assert.equal(trail.pages[0].id, b)
   assert.equal(trail.pages[0].reason, 'direct')
   trail.enter(0)
-  const changed = new Trail({ ...feed, catalog: 'catalog-two', fragments: [feed.fragments[0]] }, 'no')
+  const changed = new Trail({ ...feed, catalog: 'catalog-two', fragments: [feed.fragments[0]] })
   assert.equal(changed.missing, true)
   assert.deepEqual(changed.pages, [])
   assert.equal(changed.history[b], undefined)
@@ -289,7 +339,7 @@ test('shared links open the requested revision, stale catalog history cannot res
 
 test('only quick onward passes over substantial, unliked pieces count as skips, within this session', (t) => {
   const { last } = browser(t)
-  const trail = new Trail(collection(), 'yes')
+  const trail = new Trail(collection())
   trail.enter(0)
   trail.finish(false)
   assert.equal(last().skipped, false, 'closing a tab gives no skip evidence')
@@ -305,12 +355,12 @@ test('only quick onward passes over substantial, unliked pieces count as skips, 
   assert.equal(trail.current!.fragment.words, 5)
   trail.finish(true)
   assert.equal(last().skipped, false)
-  assert.equal(new Trail(collection(), 'yes').history[a].skips, 0)
+  assert.equal(new Trail(collection()).history[a].skips, 0)
 })
 
 test('completion counted once per impression and reread only after another qualified read', (t) => {
   const { last } = browser(t)
-  const trail = new Trail(collection(), 'yes')
+  const trail = new Trail(collection())
   trail.enter(0)
   dwell(trail.current!.attention, 12000)
   trail.checkpoint()
@@ -331,7 +381,7 @@ test('completion counted once per impression and reread only after another quali
 
 test('pace calibration needs five credible observations and ignores implausibly slow reading', (t) => {
   const { last } = browser(t)
-  const trail = new Trail(collection(), 'yes')
+  const trail = new Trail(collection())
   trail.paces = [400, 400, 400, 400]
   trail.enter(0)
   dwell(trail.current!.attention, 6000)
@@ -356,7 +406,7 @@ test('temporarily unavailable analytics do not interfere with local navigation o
     configurable: true,
     value: () => Promise.reject(new TypeError('offline')),
   })
-  const trail = new Trail(collection(), 'yes')
+  const trail = new Trail(collection())
   trail.enter(0)
   trail.act('like')
   trail.enter(1)
@@ -369,19 +419,20 @@ test('corrupt or blocked storage leaves a usable in-memory feed', (t) => {
   const { values, storage, calls } = browser(t)
   values.set(settingsKey, '{')
   assert.equal(load(settingsKey, 'default'), 'default')
+  assert.deepEqual(readPreferences(), { size: 1, dark: true })
   storage.disabled = true
-  const trail = new Trail(collection(), 'no')
+  const trail = new Trail(collection())
   trail.enter(0)
   trail.act('like')
   trail.enter(1)
   assert.equal(trail.current?.pick.id, c)
   assert.equal(trail.history[a].liked, true)
-  assert.equal(calls.length, 0)
+  assert.ok(calls.length > 0)
 })
 
 test('reset clears the reader identity, history and page state while preserving preferences', (t) => {
   const { history, location } = browser(t, '/f/' + a)
-  const trail = new Trail(collection(), 'no')
+  const trail = new Trail(collection())
   save(settingsKey, { consent: 'no', dark: true })
   trail.enter(0)
   trail.act('like')
@@ -390,7 +441,7 @@ test('reset clears the reader identity, history and page state while preserving 
   assert.equal(location.reloads, 1)
   assert.equal(history.state, null)
   assert.deepEqual(load(settingsKey, {}), { consent: 'no', dark: true })
-  const fresh = new Trail(collection(), 'no')
+  const fresh = new Trail(collection())
   assert.notEqual(fresh.readerId, trail.readerId)
   assert.deepEqual(fresh.history, {})
 })

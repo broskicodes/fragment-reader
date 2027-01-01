@@ -2,17 +2,25 @@
 
 Use `/dashboard` with the analytics token. The page keeps it in memory until you lock the dashboard or reload. Use a private device and HTTPS outside local development. All figures come from `GET /api/admin/metrics?days=30`. The server accepts 7, 30 or 90 days. These are UTC calendar days including today. Today's bucket is still filling.
 
+## Reporting policy
+
+The current default experiment label is `reading-v2`. The browser reports each new view from the opening piece onward unless a saved refusal or active browser Global Privacy Control signal suppresses reporting. The policy is silent, with no in-app prompt or switch. It does not backfill earlier sessions. Checkpoints can describe a relationship to an earlier piece and whether this view qualifies as a reread.
+
+The historical `baseline` required opt-in after the opener. These periods capture different populations. Use **Performance** or the report command to separate experiment labels. Overview, fragment and position summaries pool all labels within their window. A higher share of early exits after the change could reflect broader coverage. Scoring did not change with the reporting policy.
+
+Local preview traffic stays in the local database. It includes the author's own reading and cannot estimate audience behavior.
+
 ## How to use a report
 
 - **Overview** shows activity by day. Hover over the chart or use its arrow keys to inspect values. Browser IDs can contribute to more than one day.
 - **Performance** separates experiments, algorithms and variants. Open **Similarity and response** to compare outcomes in five similarity bands for each facet. Check feed position and selection reason for other possible explanations.
 - **Fragments** lists revisions, including current pieces with no recorded views. Expand one to inspect the counts. Earlier revisions keep their own results and never inherit the current opening line. Removed publications have no public links in this report.
 - **Inspector** applies hypothetical likes and quick skips in order. It shows alternatives competing for one slot using a fixed seed and today's collection. A score is a ranking value. It does not predict the probability of a like. The inspector never writes interactions. Opening an actual reader link starts an ordinary visit.
-- **Export JSON** downloads the aggregate report, including daily rows and cohort breakdowns. The download omits user, session, impression and anchor IDs. It can contain public opening lines, publication IDs and counts for groups as small as one. Keep it private and outside Git.
+- **Export JSON** downloads the aggregate report, including daily rows and cohort breakdowns. The download omits user, session, impression and anchor IDs. It can contain opening lines from the selected collection, publication IDs and counts for groups as small as one. Local opening lines may come from a private journal. Keep it private and outside Git.
 
 ## Counting rules
 
-The unit of analysis is one recorded impression, identified by `impressionId` in the [event contract](../src/types.ts). The server supplies the latest cumulative checkpoint for each impression, selected by increasing `sequence`. Repeated checkpoints update that observation. A view with no activity stays in the denominator. Unsent events and readers who do not participate are absent. The impression's start time determines its reporting day, including visits that cross midnight.
+The unit of analysis is one recorded impression, identified by `impressionId` in the [event contract](../src/types.ts). The server supplies the latest cumulative checkpoint for each impression, selected by increasing `sequence`. Repeated checkpoints update that observation. A view with no activity stays in the denominator. Unsent events and browsers with suppressed reporting are absent. The impression's start time determines its reporting day, including visits that cross midnight.
 
 | Metric | Definition | Interpretation |
 | --- | --- | --- |

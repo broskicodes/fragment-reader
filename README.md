@@ -1,6 +1,6 @@
 # Fragment Reader
 
-A phone-first collection of published pieces from [Fragments for Mac](https://github.com/broskicodes/fragments). Scroll down to read another piece and back up to revisit the sequence you saw. A direct link opens the selected piece first. The reading view has private likes, link sharing, adjustable type and a dark theme.
+A phone-first collection of published pieces from [Fragments for Mac](https://github.com/broskicodes/fragments). Scroll down to read another piece and back up to revisit the sequence you saw. A direct link opens the selected piece first. Each page puts the date at the upper left and Like and Share at the lower right. Use **Aa** to adjust type. Light and dark themes are available. Likes have no public count.
 
 ## Try it locally
 
@@ -11,15 +11,23 @@ npm ci
 npm run dev
 ```
 
-Open [the reader](http://127.0.0.1:4173/) and [the private dashboard](http://127.0.0.1:4173/dashboard). The demo has fifteen invented fragments and starts with no activity. The server prints the path to a local keys file. Use its **analyst** value to open the dashboard. In **Inspector**, simulate likes and skips to see how recommendations change. Inspector actions do not enter analytics.
+Open [the reader](http://127.0.0.1:4173/). Development and built preview share a persistent local collection. A new collection starts empty.
 
-For a blank local collection run `npm run dev -- --empty`. This mode has its own persistent database and keys. In Fragments 0.3.0, choose **File → Publishing Settings…** and enter the site origin and its **publisher** value. Click **Publish** in the bottom bar, review the snapshot and confirm. An edit makes **Update** available and preserves the public link. Local preview links work only on the same Mac. A remote reader needs an HTTPS deployment.
+To preview saved Fragments entries on this Mac, run `npm run import:local` once with no arguments, then refresh the reader. This explicitly copies missing, nonempty entries with their original dates into local SQLite. The import skips conflict copies, makes no network requests, leaves existing copies unchanged and sets up no automatic sync. Anyone with access to the local site can read the entire imported collection. Keep it on loopback and keep this database out of Git and hosted deployments.
+
+The server prints the path to a local keys file. Use its **analyst** value to open [the private dashboard](http://127.0.0.1:4173/dashboard). In **Inspector**, simulate likes and skips to see how recommendations change. Inspector actions do not enter analytics.
+
+## Publish or update an individual entry
+
+In Fragments 0.3.0, choose **File → Publishing Settings…** and enter the site origin and its **publisher** value. Click **Publish** in the bottom bar, review the snapshot and confirm. An edit makes **Update** available and preserves the public link. Local preview links work only on the same Mac. A remote reader needs an HTTPS deployment.
 
 ## How the feed learns
 
 The server compares the subject, theme, tone, style and length of published pieces. Local word and style features are always available. The optional Workers AI binding adds semantic embeddings and text-grounded analysis. The browser combines individual favorites with reading evidence, discounts repeated material and explores new connections. Only the next unseen page can change. Once the reader reaches the end, they can choose to read again.
 
-Reading history stays in the browser by default. **Aa → Share reading activity** lets someone opt into centralized measurement. Participating browsers send pseudonymous checkpoints, including recommendation context, reading coverage and actions. No account is required. The dashboard shows aggregate data. The author can run `npm run report -- 30` against the local demo to inspect outcomes.
+Personalization runs in the browser. The reader sends pseudonymous activity to its own server from the first view by default. Reports include recommendation context, active reading time, coverage and actions. A saved refusal from an earlier version or an active browser Global Privacy Control signal suppresses reporting. There is no prompt, switch or upload of past sessions. Local preview reports stay on the Mac.
+
+The dashboard shows aggregates. Run `npm run report -- 30` against the local server to inspect performance. Keep [measurement versions](docs/METRICS.md) separate when comparing periods.
 
 ## Development
 
@@ -29,7 +37,8 @@ Reading history stays in the browser by default. **Aa → Share reading activity
 | `npx playwright install webkit` | Install the test browser once |
 | `npm run e2e` | Exercise the built reader and dashboard in WebKit at three viewport sizes with a temporary SQLite database |
 | `npm run worker:check` | Build and dry-run the Worker, then exercise the bundled API in an isolated D1 emulator |
-| `npm run preview` | Run the built site against the persistent local database |
+| `npm run import:local` | Explicitly copy missing saved entries to this Mac's local preview |
+| `npm run preview` | Run the built site against the same local database as development |
 | `npm run format` | Format source and tests |
 
 ## Project record

@@ -7,6 +7,6 @@
   "d1_databases": [{ "binding": "DB", "database_name": "fragment-reader", "database_id": "00000000-0000-0000-0000-000000000000" }],
   "ai": { "binding": "AI" },
   "ratelimits": [{"name":"LIMITER","namespace_id":"1013","simple":{"limit":120,"period":60}}],
-  "vars": {"CONTROL_PERCENT":"0","EXPERIMENT":"baseline"},
+  "vars": {"CONTROL_PERCENT":"0","EXPERIMENT":"reading-v2"},
   "triggers": {"crons": ["17 3 * * *"] }
 }

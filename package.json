@@ -7,6 +7,7 @@
     "node": ">=22.19"
   },
   "scripts": {
+    "import:local": "node --import tsx scripts/import-local.ts",
     "dev": "node --import tsx scripts/dev.ts",
     "build": "tsc --noEmit && vite build",
     "test": "node --import tsx --test tests/*.test.ts",

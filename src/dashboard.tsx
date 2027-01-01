@@ -220,7 +220,7 @@ function Overview({ report }: { report: Metrics }) {
         <section className="dash-empty">
           <h2>No recorded impressions</h2>
           <p>
-            Activity will appear when readers share usage data. You can still inspect the collection and
+            Activity will appear as readers open fragments. You can already inspect the collection and
             try recommendations.
           </p>
         </section>
@@ -544,7 +544,6 @@ export default function Dashboard() {
       <header>
         <a href="/">fragments</a>
         <div className="dash-actions">
-          {feed?.demo && <small>Sample writing</small>}
           {report ? <button onClick={lock}>Lock dashboard</button> : <small>Private dashboard</small>}
         </div>
       </header>

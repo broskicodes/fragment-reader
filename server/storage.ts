@@ -18,7 +18,6 @@ export interface Settings {
   publisher?: string
   analyst?: string
   ai?: AiBinding
-  demo?: boolean
   controlPercent?: number
   experiment?: string
   defer?: (task: Promise<unknown>) => void
@@ -56,7 +55,7 @@ export async function feed(s: Settings): Promise<Feed> {
     }
   }
   const controlPercent = Math.max(0, Math.min(100, Math.floor(Number(s.controlPercent) || 0)))
-  return { ...cached, experiment: s.experiment || 'baseline', controlPercent, demo: !!s.demo }
+  return { ...cached, experiment: s.experiment || 'reading-v2', controlPercent }
 }
 
 export async function lookup(db: Database, entry: string) {

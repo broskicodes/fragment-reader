@@ -2,7 +2,7 @@
 
 **Design for review** · The examples are invented. No journal entries were read or analyzed. The proposed weights and behavior still need testing with readers.
 
-> Historical proposal before the first implementation. The archive and replies were deferred. Measurement became opt-in, and the author controls in 0.3.0 cover publication and updates only. See the [current decision log](DECISIONS.md) and [current ranking design](RECOMMENDATIONS.md).
+> Historical proposal. The archive and replies were deferred. The author controls cover publication and updates. The initial opt-in policy was superseded by first-view reporting in `reading-v2`. Current local preview imports are explicit and stay on the Mac. See the [decision log](DECISIONS.md), [measurement policy](METRICS.md) and [ranking design](RECOMMENDATIONS.md).
 
 ## The first decision
 

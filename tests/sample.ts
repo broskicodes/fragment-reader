@@ -1,4 +1,4 @@
-// Original test prose for the local preview. Never import this file from the Worker.
+// Browser test fixtures. Only load these into a disposable test database.
 export const sample = [
   'From the ground, the hills behind our house looked like a single, unbroken line.\n\nThe first time I flew over them, I saw all the little valleys folded in between. Whole roads I’d never taken. A lake. Someone’s red roof.\n\nI think about that sometimes when I’m sure I know a place.',
   'I sold the plane in June. Every morning I still check the wind.',

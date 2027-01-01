@@ -9,10 +9,14 @@ One React application serves the mobile reader at `/`, shareable pages at `/f/{i
 | `GET /api/publish/{entryUUID}` | Publisher token | Look up the latest public snapshot by the Mac entry's stable UUID. A 404 means unpublished. |
 | `PUT /api/publish/{entryUUID}` | Publisher token | Submit text and expected revision. Zero creates a publication. Updates require the current revision. |
 | `GET /api/feed` | Public | Return the published collection, pairwise scores, catalog version and experiment settings. |
-| `POST /api/impressions` | Public write, reader opts in | Send one cumulative checkpoint of a visible impression. |
+| `POST /api/impressions` | Public write, subject to browser reporting policy | Send one cumulative checkpoint of a visible impression. |
 | `GET /api/admin/metrics?days=30` | Dashboard token | Return grouped report data for 7, 30 or 90 UTC calendar days. |
 
 Publisher and dashboard credentials are separate bearer tokens. The credentials belong outside the repository. The dashboard interface can load without a token. The report cannot.
+
+## Local preview
+
+Development and built preview share a persistent SQLite database on this Mac. Starting either server leaves the collection as it is. The explicit [local import](../scripts/journal.ts) behind `npm run import:local` copies missing nonempty entries, skips conflict copies and preserves original dates. Existing copies are left alone. The import runs locally, makes no network calls and starts no watcher. Subsequent individual changes require an explicit update. The same feed endpoint serves every local copy to clients with access to the loopback server. Never forward this port or reuse the local database for deployment.
 
 ## Publication lifecycle
 
@@ -26,10 +30,10 @@ The [reading session](../src/reading.ts) keeps per-browser preferences, a pseudo
 
 The initial completion rule requires at least 90% text coverage and 65% of estimated reading time. That estimate has a 2.4-second floor and starts at 225 words per minute. After five eligible reading samples, the estimate gives 60% weight to the reader's median pace. A transition under 1.3 active seconds counts as a skip only for a piece of at least 12 words without a like, share or completion. These thresholds are hypotheses. Record any change alongside the algorithm and measurement versions.
 
-Sharing activity is off until the reader opts in under **Aa**. The client sends checkpoints for opted-in views, including the recommendation reason, any earlier piece used as an anchor, and interaction measurements. It does not transfer the entire local history. Server validation limits the accepted fields. Matching checkpoints with a higher sequence replace the prior observation. The [dashboard](../src/dashboard.tsx) uses [server aggregates](../server/metrics.ts). See [metric definitions](METRICS.md) for denominators and interpretation.
+By default the client sends pseudonymous checkpoints from the first view to the server serving the reader. A saved refusal or active browser Global Privacy Control signal suppresses reporting silently. There is no prompt or in-app switch. Each checkpoint describes the current view, including the recommendation reason, any earlier piece used as an anchor and interaction measurements. Past sessions are never backfilled. Server validation limits the accepted fields. Matching checkpoints with a higher sequence replace the prior observation. The [dashboard](../src/dashboard.tsx) uses [server aggregates](../server/metrics.ts). See [metric definitions](METRICS.md) for denominators and interpretation.
 
 ## Running environments
 
-- [Local development](../scripts/dev.ts) binds to `127.0.0.1:4173` by default and uses SQLite. The demo seeds invented pieces. Use `npm run dev -- --empty` to start without seeding. Keep local data and credentials outside Git.
+- [Local development](../scripts/dev.ts) binds to `127.0.0.1:4173` by default and uses SQLite. Both `npm run dev` and `npm run preview` use the local data directory described in [deployment](DEPLOYMENT.md). Keep data and credentials outside Git.
 - The [Worker](../server/worker.ts) adapts the same API to D1. The [configuration](../wrangler.jsonc) defines static assets, rate limiting, AI and scheduled maintenance. [The schema](../migrations/0001.sql) covers publications and impressions.
 - Maintenance runs on local server startup and daily in the configured Worker. It deletes impressions older than 90 days and retries up to five pending analyses when AI is available. A browser reset affects local state. Existing server records age out separately.

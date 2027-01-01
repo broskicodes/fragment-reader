@@ -28,7 +28,7 @@ Select unseen published pieces. Hold out entire starting pieces from tuning. Com
 
 ## E04 · Reader experiment · Proposed, disabled by default
 
-The baseline sets `CONTROL_PERCENT` to zero. To run a comparison, define a distinct `EXPERIMENT`, freeze the control percentage and versions, and set a reading window, evaluation date and minimum sample plan before assignment. The browser hashes its local ID with the experiment name to assign a variant.
+The current reporting period is `reading-v2`. The default `CONTROL_PERCENT` is zero. To run a comparison, define a distinct `EXPERIMENT`, freeze the control percentage and versions, and set a reading window, evaluation date and minimum sample plan before assignment. The browser hashes its local ID with the experiment name to assign a variant.
 
 A candidate primary measure is the share of participating browser IDs with a new like. Include all recorded impressions for assigned groups. Review skips, rereads, completion, repeat visits and catalog changes alongside it. Use the [dashboard definitions](METRICS.md). If group counts are sparse, report uncertainty and keep the result open. Separate reasons or score bands can suggest hypotheses but cannot establish causation.
 
@@ -37,8 +37,17 @@ For each run record the date range, deployed revision, algorithm, analysis and c
 ## E05 · Reader and publishing verification · 0.1.0
 
 - The full test run passed 41 tests including the 14 reading-session checks. The first four suites above account for 27 of these tests.
-- WebKit exercised 390 × 844, 320 × 568 and 1360 × 890 viewports. An early page-turn implementation could pass the final lines of an oversized piece. The revised navigation stops there first. The regression test also covers stable backscroll, a shared URL handed to a test double, opt-in reporting, reload, theme switching and dashboard login and locking.
+- WebKit exercised 390 × 844, 320 × 568 and 1360 × 890 viewports. An early page-turn implementation could pass the final lines of an oversized piece. The revised navigation stops there first. The original regression test also covered stable backscroll, a shared URL handed to a test double, opt-in reporting, reload, theme switching and dashboard login and locking.
 - The Cloudflare bundle passed a dry run and the local D1 emulator exercised create, update, feed, checkpoint consolidation and aggregate counts. This does not test hosted limits, provider credentials or model quality.
 - The native 0.3.0 transport round trip against a temporary local server preserved Unicode and link identity and rejected a stale update. The separate app suite passed 22 tests. The Keychain sheet and a second physical Mac still need hands-on verification.
 
-Initial impressions before opt-in are absent from reports. The inline invitation appears after the opening piece. Visitors who stop at the opening are especially likely to be missing. Avoid estimating a site-wide first-page exit rate from these reports.
+The original opt-in invitation appeared after the opening piece. Early exits were especially likely to be absent from those reports. Keep those observations separate from E06.
+
+## E06 · Reporting and layout change · Verified locally
+
+The default label `reading-v2` separates the new collection policy from the initial `baseline`. It is a measurement boundary. Scoring remains at `reader-1` and text analysis at `facets-1`. No randomized comparison or improvement in reader outcomes is implied.
+
+- All 45 automated tests passed. The session tests cover default reporting without history replay, legacy preferences, Global Privacy Control, local personalization when reporting is suppressed, and failed delivery.
+- WebKit at 320 × 568, 390 × 844 and 1360 × 890 opened the reader from an old local sample URL. It checked the first checkpoint, delivery to the private report, date and action placement, like state and share targets across backscroll. With large type, the final line remained reachable above the controls. Separate browser sessions with a saved refusal or Global Privacy Control sent no impression requests.
+- Temporary journal tests covered word and line break preservation, original dates, skips, transaction rollback, repeated import and revision-safe updates. The Worker dry run and local D1 tests passed with synthetic data. Physical phone testing and hosted traffic remain unverified.
+- Review the first-position share of recorded views before interpreting changes in overall engagement. Reporting coverage, presentation and the source of local writing changed together. Raw before-and-after differences cannot identify a ranking effect.

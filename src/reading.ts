@@ -1,8 +1,8 @@
 import { ALGORITHM_VERSION, rank } from './recommend.ts'
 import type { Feed, Fragment, Impression, PickResult, Reading, Variant } from './types.ts'
 
-export type Consent = 'unknown' | 'yes' | 'no'
-export type Preferences = { size: number; dark: boolean; consent: Consent }
+// Keep an earlier explicit refusal when saving new display settings.
+export type Preferences = { size: number; dark: boolean; consent?: 'no' }
 export const settingsKey = 'fragments.preferences.1'
 const readingsKey = 'fragments.readings.1'
 const idKey = 'fragments.reader.1'
@@ -21,6 +21,26 @@ export function save(key: string, value: unknown) {
     /* Session only */
   }
 }
+export function readPreferences(): Preferences {
+  const stored = load<Partial<Preferences>>(settingsKey, {})
+  return {
+    size: stored.size === 0 || stored.size === 2 ? stored.size : 1,
+    dark:
+      typeof stored.dark === 'boolean'
+        ? stored.dark
+        : (globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false),
+    ...(stored.consent === 'no' ? { consent: 'no' } : {}),
+  }
+}
+
+function reportingDisabled() {
+  const browser = globalThis.navigator as Navigator & { globalPrivacyControl?: boolean }
+  return (
+    browser?.globalPrivacyControl === true ||
+    load<Partial<Preferences>>(settingsKey, {}).consent === 'no'
+  )
+}
+
 export function reset() {
   try {
     localStorage.removeItem(readingsKey)
@@ -103,7 +123,7 @@ export class Trail {
   feed: Feed
   readerId: string
   sessionId = crypto.randomUUID()
-  consent: Consent
+  private reporting = !reportingDisabled()
   variant: Variant
   items: Map<string, Fragment>
   history: Record<string, Reading> = {}
@@ -114,9 +134,8 @@ export class Trail {
   initial = 0
   missing = false
   private active?: AbortController
-  constructor(feed: Feed, consent: Consent) {
+  constructor(feed: Feed) {
     this.feed = feed
-    this.consent = consent
     this.readerId = load(idKey, crypto.randomUUID())
     save(idKey, this.readerId)
     this.variant = assign(this.readerId, feed)
@@ -215,25 +234,6 @@ export class Trail {
     this.store()
     this.checkpoint()
   }
-  consentTo(consent: Consent) {
-    if (consent === this.consent) return
-    this.consent = consent
-    if (consent === 'yes' && this.current) {
-      // Measurement begins at opt-in. No retroactive upload of reading history.
-      const c = this.current
-      c.attention = new Attention()
-      c.attention.lastMovement = performance.now()
-      c.since = Date.now()
-      c.impressionId = crypto.randomUUID()
-      c.shared = c.changedLike = false
-      c.sequence = 0
-      this.checkpoint()
-    }
-    if (consent !== 'yes') {
-      this.active?.abort()
-      this.active = undefined
-    }
-  }
   act(action: 'like' | 'share') {
     const c = this.current
     if (!c) return
@@ -269,7 +269,14 @@ export class Trail {
       this.store()
       if (!leaving && changed) this.plan()
     }
-    if (this.consent !== 'yes') return
+    // A privacy signal stops this session permanently. A later load may start
+    // fresh impressions, but no earlier checkpoints are queued for transmission.
+    if (!this.reporting) return
+    if (reportingDisabled()) {
+      this.reporting = false
+      this.active?.abort()
+      return
+    }
     const snapshot: Impression = {
       ...c.pick,
       impressionId: c.impressionId,

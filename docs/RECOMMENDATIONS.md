@@ -6,13 +6,14 @@ The working hypothesis is that a reader who likes a piece might respond to its s
 | --- | --- | --- |
 | `facets-1` | [Analysis](../server/analysis.ts) and [local features](../server/local.ts) | Models, prompt, feature definitions and scaling |
 | `reader-1` | [Ranking](../src/recommend.ts) | Signal interpretation, weights, candidate selection, tie-breaking and diversification |
+| `reading-v2` | [Measurement policy](METRICS.md) | First-view reporting and coverage. Ranking weights stay unchanged. |
 | Catalog | [Storage](../server/storage.ts) | Published revisions and their current analysis, including background upgrades |
 
 Record any change that can reorder two candidates. Increment the affected version and rerun the probes below. A change in feature definitions requires rebuilding stored analyses before treating the entire library as comparable. Never mix unversioned experiments in a report.
 
 ## Publishing and analysis
 
-Only the published text is analyzed. Local features are available immediately. When an AI binding is enabled the worker requests [structured output](https://developers.cloudflare.com/workers-ai/features/json-mode/) from [Llama 3.3 70B](https://developers.cloudflare.com/workers-ai/models/llama-3.3-70b-instruct-fp8-fast/) and embeds the text and validated themes in a single [BGE-M3](https://developers.cloudflare.com/workers-ai/models/bge-m3/) request. For texts longer than 6,000 Unicode code points the AI sees 2,000 from each of the opening, middle and end. The local features use the whole piece.
+The hosted service analyzes only explicitly published text. The local import computes features on the Mac from the entries copied into the private preview. Local features are available immediately. When an AI binding is enabled the worker requests [structured output](https://developers.cloudflare.com/workers-ai/features/json-mode/) from [Llama 3.3 70B](https://developers.cloudflare.com/workers-ai/models/llama-3.3-70b-instruct-fp8-fast/) and embeds the text and validated themes in a single [BGE-M3](https://developers.cloudflare.com/workers-ai/models/bge-m3/) request. For texts longer than 6,000 Unicode code points the AI sees 2,000 from each of the opening, middle and end. The local features use the whole piece.
 
 An extracted theme requires an exact supporting quote in the sample. A quote verifies provenance only. The interpretation can still be wrong. The schema permits unknown tone or form and an empty theme list. Invalid extraction can fall back to subject embeddings alone. Failed embedding requests leave local analysis in place. The service checks the revision before applying an upgrade. Model calls are unnecessary during scrolling.
 
@@ -80,7 +81,7 @@ The editorial probes use six invented triples. Each has one liked starting piece
 
 These results use the local fallback. The habit probe exposes a failure. A road and house attract a stronger lexical match than setting an extra place after a loss. Keep this case visible. Compare the enriched system on additional held-out examples before revising the heuristic. Live model performance and real reader preferences remain untested.
 
-The next useful human test is to hide which algorithm chose each candidate. Ask separately which feels closer and which the reader would like to read next. Allow ties and neither. Preserve unused starting pieces for validation, and record disagreements and small denominators. A later randomized experiment can evaluate reader outcomes once there is enough consented traffic.
+The next useful human test is to hide which algorithm chose each candidate. Ask separately which feels closer and which the reader would like to read next. Allow ties and neither. Preserve unused starting pieces for validation, and record disagreements and small denominators. A later randomized experiment can evaluate reader outcomes once reporting coverage and sample size support a comparison.
 
 ## Further reading
 

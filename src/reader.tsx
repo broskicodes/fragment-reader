@@ -1,15 +1,13 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
-import type { Consent, Preferences } from './reading.ts'
-import { Trail, load, reset, save, settingsKey } from './reading.ts'
+import type { Preferences } from './reading.ts'
+import { Trail, readPreferences, reset, save, settingsKey } from './reading.ts'
 import type { Feed } from './types.ts'
-import { Landscape } from './ornament.tsx'
 import './reader.css'
 
 const dateFormat = new Intl.DateTimeFormat('en-US', {
   month: 'long',
   day: 'numeric',
   year: 'numeric',
-  timeZone: 'UTC',
 })
 const icons = {
   heart:
@@ -64,17 +62,7 @@ function follow(scroller: HTMLDivElement, index: number, direction: 1 | -1) {
   })
 }
 
-function Book({
-  trail,
-  settings,
-  consent,
-  openSettings,
-}: {
-  trail: Trail
-  settings: Preferences
-  consent: (c: Consent) => void
-  openSettings: () => void
-}) {
+function Book({ trail }: { trail: Trail }) {
   const [, draw] = useReducer((n) => n + 1, 0)
   const scroll = useRef<HTMLDivElement>(null)
   const paused = useRef(false)
@@ -82,11 +70,11 @@ function Book({
   const [hint, setHint] = useState('')
   const [fallback, setFallback] = useState('')
   const [atEnd, setAtEnd] = useState(false)
-  const [showChoice, setShowChoice] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const notice = useRef(0)
   const pages = trail.next ? [...trail.pages, trail.next] : trail.pages
   const current = pages[index]
+  const active = !atEnd && current ? trail.items.get(current.id) : undefined
   const liked = !!trail.history[current?.id]?.liked
   const inform = (s: string) => {
     setHint(s)
@@ -140,13 +128,11 @@ function Book({
         if (trail.current) {
           trail.finish(true)
           setAtEnd(true)
-          setShowChoice(true)
         }
       } else if (pos !== trail.current?.position && !document.hidden) {
         trail.enter(pos)
         setIndex(pos)
         setAtEnd(false)
-        setShowChoice(pos > 0)
         lastCheck = performance.now()
         draw()
       }
@@ -220,12 +206,15 @@ function Book({
     scroll.current!.scrollTop = 0
     setIndex(0)
     setAtEnd(false)
-    setShowChoice(false)
     draw()
   }
-  const choice = showChoice && settings.consent === 'unknown'
   return (
     <>
+      {active && (
+        <time dateTime={new Date(active.publishedAt).toISOString()}>
+          {dateFormat.format(active.publishedAt)}
+        </time>
+      )}
       <div ref={scroll} className="pages" role="region" aria-label="Reading feed" tabIndex={0}>
         {pages.map((p, i) => {
           const f = trail.items.get(p.id)!
@@ -236,43 +225,14 @@ function Book({
               aria-label={dateFormat.format(f.publishedAt)}
               aria-current={!atEnd && i === index ? 'true' : undefined}
             >
-              <div className="piece">
-                <Landscape />
-                <time dateTime={new Date(f.publishedAt).toISOString()}>
-                  {dateFormat.format(f.publishedAt)}
-                </time>
-                <div className="prose" dir="auto">
-                  {f.text.split(/\r?\n[ \t]*\r?\n/).map((line, k) => (
-                    <p key={k}>{line}</p>
-                  ))}
-                </div>
-                <div className="actions">
-                  <button
-                    aria-label="Like"
-                    aria-pressed={i === index ? liked : !!trail.history[p.id]?.liked}
-                    tabIndex={i === index ? 0 : -1}
-                    disabled={atEnd || i !== index}
-                    onClick={like}
-                  >
-                    <Icon name="heart" />
-                  </button>
-                  <span aria-hidden="true" />
-                  <button
-                    aria-label="Share"
-                    tabIndex={i === index ? 0 : -1}
-                    disabled={atEnd || i !== index}
-                    onClick={share}
-                  >
-                    <Icon name="share" />
-                  </button>
-                </div>
+              <div className="prose" dir="auto">
+                {f.text}
               </div>
             </article>
           )
         })}
         {!trail.next && (
           <section className="leaf ending">
-            <Landscape />
             <h1>That’s all for now.</h1>
             <button className="text-link" onClick={restart}>
               Read again
@@ -281,20 +241,22 @@ function Book({
         )}
       </div>
       <footer>
-        {choice ? (
-          <div className="choice">
-            <button onClick={openSettings}>Share reading activity?</button>
-            <button onClick={() => consent('yes')}>Allow</button>
-            <button onClick={() => consent('no')}>No thanks</button>
+        <button
+          className="turn"
+          aria-label={atEnd ? 'Previous fragment' : 'Scroll down'}
+          onClick={() => follow(scroll.current!, atEnd ? pages.length : index, atEnd ? -1 : 1)}
+        >
+          <Icon name={atEnd ? 'up' : 'down'} />
+        </button>
+        {active && (
+          <div className="actions">
+            <button aria-label="Like" aria-pressed={liked} onClick={like}>
+              <Icon name="heart" />
+            </button>
+            <button aria-label="Share" onClick={share}>
+              <Icon name="share" />
+            </button>
           </div>
-        ) : (
-          <button
-            className="turn"
-            aria-label={atEnd ? 'Previous fragment' : 'Scroll down'}
-            onClick={() => follow(scroll.current!, atEnd ? pages.length : index, atEnd ? -1 : 1)}
-          >
-            <Icon name={atEnd ? 'up' : 'down'} />
-          </button>
         )}
         <span className="status" role="status">
           {hint}
@@ -314,13 +276,7 @@ function Book({
 }
 
 export default function Reader() {
-  const [prefs, setPrefs] = useState<Preferences>(() =>
-    load(settingsKey, {
-      size: 1,
-      dark: matchMedia('(prefers-color-scheme: dark)').matches,
-      consent: 'unknown',
-    }),
-  )
+  const [prefs, setPrefs] = useState<Preferences>(readPreferences)
   const [book, setBook] = useState<Trail>()
   const [error, setError] = useState(false)
   const [confirm, setConfirm] = useState(false)
@@ -329,21 +285,19 @@ export default function Reader() {
     const next = { ...prefs, ...patch }
     setPrefs(next)
     save(settingsKey, next)
-    book?.consentTo(next.consent)
   }
   useEffect(() => {
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', prefs.dark ? '#1e201f' : '#faf8f2')
-    book?.consentTo(prefs.consent)
-  }, [prefs, book])
+  }, [prefs.dark])
   useEffect(() => {
     fetch('/api/feed')
       .then((r) => {
         if (!r.ok) throw Error()
         return r.json()
       })
-      .then((feed: Feed) => setBook(new Trail(feed, prefs.consent)))
+      .then((feed: Feed) => setBook(new Trail(feed)))
       .catch(() => setError(true))
   }, [])
   const show = () => {
@@ -352,26 +306,16 @@ export default function Reader() {
   }
   return (
     <main className={'reader size-' + prefs.size + (prefs.dark ? ' night' : '')}>
-      <header>
-        <div className="brand">
-          <img src="/mark.svg" alt="" width="30" height="30" />
-          fragments
-        </div>
-        <div className="tools">
-          <button aria-label="Reading preferences" aria-haspopup="dialog" onClick={show}>
-            Aa
-          </button>
-          <button
-            aria-label={prefs.dark ? 'Light mode' : 'Dark mode'}
-            onClick={() => change({ dark: !prefs.dark })}
-          >
-            <Icon name={prefs.dark ? 'sun' : 'moon'} />
-          </button>
-        </div>
-      </header>
+      <button
+        className="type-settings"
+        aria-label="Reading preferences"
+        aria-haspopup="dialog"
+        onClick={show}
+      >
+        Aa
+      </button>
       {error || !book || book.missing || !book.pages.length ? (
         <section className="landing">
-          <Landscape />
           <h1>
             {error
               ? 'Couldn’t load the writing.'
@@ -392,12 +336,7 @@ export default function Reader() {
           ) : null}
         </section>
       ) : (
-        <Book
-          trail={book}
-          settings={prefs}
-          consent={(consent) => change({ consent })}
-          openSettings={show}
-        />
+        <Book trail={book} />
       )}
       <dialog
         className="preferences"
@@ -430,22 +369,27 @@ export default function Reader() {
             </div>
           </div>
           <div className="option">
-            <label htmlFor="analytics">Share reading activity</label>
-            <input
-              id="analytics"
-              type="checkbox"
-              checked={prefs.consent === 'yes'}
-              onChange={(e) => change({ consent: e.target.checked ? 'yes' : 'no' })}
-            />
+            <span>Appearance</span>
+            <div>
+              <button
+                aria-label="Light mode"
+                aria-pressed={!prefs.dark}
+                onClick={() => change({ dark: false })}
+              >
+                <Icon name="sun" />
+              </button>
+              <button
+                aria-label="Dark mode"
+                aria-pressed={prefs.dark}
+                onClick={() => change({ dark: true })}
+              >
+                <Icon name="moon" />
+              </button>
+            </div>
           </div>
           <p>
-            Likes and reading history personalize this browser. If you opt in, the author can measure
-            views, reading time, likes, shares and which fragments led to recommendations. A random
-            browser ID links activity for up to 90 days. No counts are public.
-          </p>
-          <p>
-            Turn this off to stop future reports. Resetting clears your local likes and history and
-            starts a new browser ID.
+            Likes and reading history personalize this browser. The author sees private reports on views,
+            reading time, likes and shares. A random browser ID connects activity for up to 90 days.
           </p>
           {confirm ? (
             <div className="option">

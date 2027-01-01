@@ -6,9 +6,25 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { once } from 'node:events'
 import { webkit, type Page } from 'playwright'
+import { openDatabase } from '../server/sqlite.ts'
+import { publish } from '../server/storage.ts'
+import { sample } from './sample.ts'
 const folder = mkdtempSync(join(tmpdir(), 'reader-tests-'))
 const port = process.env.TEST_PORT || '4268'
 const origin = 'http://127.0.0.1:' + port
+const db = openDatabase(join(folder, 'reader.sqlite'))
+const links: string[] = []
+for (const [i, text] of sample.entries()) {
+  const row = await publish({ db }, crypto.randomUUID(), text, 0)
+  assert(row)
+  links.push(origin + '/f/' + row.id)
+  await db.run(
+    'UPDATE fragments SET publishedAt=? WHERE id=?',
+    Date.UTC(2026, 11, 18 - i * 3, 12),
+    row.id,
+  )
+}
+db.close()
 const server = spawn(process.execPath, ['--import', 'tsx', 'scripts/dev.ts', '--built'], {
   env: { ...process.env, READER_DATA: folder, PORT: port },
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -56,25 +72,46 @@ try {
           document.body.dataset.shared=data.url
         }})
       `)
-      await page.goto(origin + '/')
+      await page.goto(origin + '/f/000000000000000c')
+      await page.waitForURL(origin + '/')
       const pageNow = page.locator('article[aria-current=true]')
       await pageNow.getByText(/From the ground/).waitFor()
       await capture(page, 'reader-' + width)
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
-      await pageNow.getByLabel('Like').click()
-      assert.equal(await pageNow.getByLabel('Like').getAttribute('aria-pressed'), 'true')
-      await pageNow.getByLabel('Share').click()
+      await page.getByLabel('Like', { exact: true }).click()
+      assert.equal(await page.getByLabel('Like', { exact: true }).getAttribute('aria-pressed'), 'true')
+      await page.getByLabel('Share', { exact: true }).click()
       await page.locator('body[data-shared]').waitFor()
+      assert.equal(await page.locator('body').getAttribute('data-shared'), links[0])
+      assert(posts.length > 0)
+      assert.equal(JSON.parse(posts[0]).experiment, 'reading-v2')
+      assert.equal(JSON.parse(posts[0]).sequence, 1)
+      assert.equal(JSON.parse(posts[0]).liked, false)
+      assert.equal(JSON.parse(posts[0]).shared, false)
       assert.equal(
-        await page.locator('body').getAttribute('data-shared'),
-        origin + '/f/0000000000000001',
+        await page
+          .locator('article svg, article img, .landscape, .choice, input[type=checkbox]')
+          .count(),
+        0,
       )
-      assert.equal(posts.length, 0)
+      const date = page.locator('time')
+      const dateBox = (await date.boundingBox())!
+      assert(dateBox.x <= 48 && dateBox.y <= 48 && dateBox.height < 20)
+      assert.equal(await date.textContent(), await pageNow.getAttribute('aria-label'))
+      const initialDate = await date.textContent()
+      const actions = page.locator('.actions')
+      const box = (await actions.boundingBox())!
+      assert(box.x > width / 2 && box.y >= height - 78)
+      assert(box.y + box.height <= height && box.x + box.width <= width)
+      assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), true)
+      const settings = page.getByRole('button', { name: 'Reading preferences' })
+      await settings.click()
+      assert.equal(await page.getByText(/Share reading activity|No thanks/).count(), 0)
       await page.getByLabel('Dark mode').click()
+      await page.getByRole('button', { name: 'Close' }).click()
       await capture(page, 'night-' + width)
+      await settings.click()
       await page.getByLabel('Light mode').click()
-      await page.getByRole('button', { name: 'Reading preferences' }).click()
-      await page.getByLabel('Share reading activity').check()
       await page.getByRole('button', { name: 'Close' }).click()
       async function advance() {
         const from = page.url()
@@ -88,24 +125,47 @@ try {
       await advance()
       await page.waitForURL('**/f/*')
       const second = page.url()
+      await page.waitForFunction(
+        (old) => document.querySelector('time')?.textContent !== old,
+        initialDate,
+      )
+      assert.equal(await date.textContent(), await pageNow.getAttribute('aria-label'))
+      assert.equal(await page.getByLabel('Like', { exact: true }).getAttribute('aria-pressed'), 'false')
+      assert.equal(await page.getByText(/Share reading activity|No thanks/).count(), 0)
+      await page.getByLabel('Share', { exact: true }).click()
+      assert.equal(await page.locator('body').getAttribute('data-shared'), second)
       await page.keyboard.press('ArrowUp')
-      await page.waitForURL('**/f/0000000000000001')
+      await page.waitForURL(links[0])
       await pageNow.getByText(/From the ground/).waitFor()
-      assert.equal(await pageNow.getByLabel('Like').getAttribute('aria-pressed'), 'true')
+      assert.equal(await page.getByLabel('Like', { exact: true }).getAttribute('aria-pressed'), 'true')
       await advance()
       await page.waitForURL(second)
       assert(posts.length >= 3)
       await page.reload()
       await pageNow.waitFor()
       assert.equal(page.url(), second)
-      await page.goto(origin + '/f/000000000000000f')
+      await page.goto(links.at(-1)!)
       await pageNow.getByText(/forgotten about the ferry/).waitFor()
       await capture(page, 'long-' + width)
+      await settings.click()
+      await page.getByRole('button', { name: 'Large' }).click()
+      await page.getByRole('button', { name: 'Close' }).click()
+      assert(
+        await pageNow
+          .locator('.prose')
+          .evaluate(
+            (node) =>
+              node.getBoundingClientRect().top >=
+              document.querySelector('.pages')!.getBoundingClientRect().top,
+          ),
+      )
       await page.keyboard.press('ArrowDown')
       await page.waitForFunction(() => document.querySelector('.pages')!.scrollTop > 0)
-      assert.match(page.url(), /000f$/)
+      assert.deepEqual(await actions.boundingBox(), box)
+      assert.deepEqual(await date.boundingBox(), dateBox)
+      assert.equal(page.url(), links.at(-1))
       // Keyboard navigation must stop at the end of the long article before advancing.
-      for (let i = 0; i < 18; i++) {
+      for (let i = 0; i < 32; i++) {
         const remaining = await pageNow.evaluate((node) => {
           const parent = node.parentElement!
           return (
@@ -120,11 +180,26 @@ try {
         await page.evaluate(
           () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
         )
-        assert.match(page.url(), /000f$/)
+        assert.equal(page.url(), links.at(-1))
       }
-      assert(await pageNow.getByLabel('Like').isVisible())
+      assert(await page.getByLabel('Like', { exact: true }).isVisible())
+      assert(
+        await pageNow
+          .locator('.prose')
+          .evaluate(
+            (node) =>
+              node.getBoundingClientRect().bottom <=
+              document.querySelector('.pages')!.getBoundingClientRect().bottom,
+          ),
+      )
+      await capture(page, 'last-line-' + width)
       await page.keyboard.press('ArrowDown')
-      await page.waitForFunction(() => !location.pathname.endsWith('000f'))
+      await page.waitForFunction((url) => location.href !== url, links.at(-1)!)
+      assert(posts.some((body) => JSON.parse(body).shared && JSON.parse(body).liked))
+      const report = await fetch(origin + '/api/admin/metrics?days=7', {
+        headers: { Authorization: 'Bearer ' + keys.analyst },
+      })
+      assert(report.ok && (await report.json()).total.likes > 0)
       await page.goto(origin + '/dashboard')
       await page.getByLabel('Dashboard token').fill(keys.analyst)
       await page.getByText('View dashboard', { exact: false }).click()
@@ -137,6 +212,24 @@ try {
       await page.getByLabel('Dashboard token').waitFor()
       await page.close()
       console.info('WebKit passed at ' + width + ' × ' + height)
+    }
+    for (const signal of ['refusal', 'gpc']) {
+      const page = await browser.newPage({ reducedMotion: 'reduce' })
+      page.setDefaultTimeout(4500)
+      await page.addInitScript((signal) => {
+        if (signal === 'gpc') Object.defineProperty(navigator, 'globalPrivacyControl', { value: true })
+        else localStorage.setItem('fragments.preferences.1', JSON.stringify({ consent: 'no' }))
+      }, signal)
+      const attempts: string[] = []
+      page.on('request', (r) => {
+        if (r.url().endsWith('/api/impressions')) attempts.push(r.url())
+      })
+      await page.goto(origin + '/')
+      await page.getByLabel('Like', { exact: true }).click()
+      await page.getByLabel('Scroll down').click()
+      await page.waitForURL('**/f/*')
+      await page.close()
+      assert.deepEqual(attempts, [])
     }
     assert.deepEqual(errors, [])
   } finally {

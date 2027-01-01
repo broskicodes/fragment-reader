@@ -22,7 +22,6 @@ export interface Feed {
   catalog: string
   experiment: string
   controlPercent: number
-  demo: boolean
 }
 export interface Reading {
   liked: boolean

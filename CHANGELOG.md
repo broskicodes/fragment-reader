@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Removed the sunrise illustration. Moved the date to the top left and Like and Share to the bottom right.
+- Switched development and built preview to one persistent local collection. Fixtures live in tests. Explicit `npm run import:local` copies missing nonempty saved entries once and preserves their original dates.
+- Started the `reading-v2` reporting period. Activity is measured from the first view by default, with earlier refusals and Global Privacy Control honored silently. Removed the prompt and switch. No backfill or ranking changes.
+
 ## 0.1.0 · First implementation
 
 - Added a mobile reader, stable links, natural long-form scrolling, dark mode and adjustable type. Like and Share work without an account.
