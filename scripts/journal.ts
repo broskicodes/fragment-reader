@@ -43,7 +43,12 @@ export async function importJournal(db: Database, folder: string) {
         throw Error('A journal entry cannot be represented by the publishing API.')
       const { birthtimeMs, mtimeMs } = statSync(path)
       const created = creationTime(join(folder, '.' + id + '.created.json'), birthtimeMs)
-      const result = await publish({ db }, entry, text, 0)
+      const writtenOn = new Intl.DateTimeFormat('en-CA', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(created)
+      const result = await publish({ db }, entry, text, 0, writtenOn)
       if (!result) throw Error('Unable to insert new journal entry.')
       await db.run(
         'UPDATE fragments SET publishedAt=?, updatedAt=? WHERE id=?',

@@ -96,3 +96,7 @@ The starting build relied on native scroll chaining at an edge. The author exper
 ## E13 · Vercel storage compatibility
 
 A disposable in-memory libSQL database started with an empty feed. Reapplying the initial schema preserved a publication. An edit retained its ID, a stale write returned 409, and three deliveries of one impression produced one view and one like. The cron credential could expire old events while preserving the publication. Public and cross-role requests could not read private data. This test exercises the Vercel handler locally. Hosted routing, production secrets, GitHub deployment integration and the Mac's live destination require separate verification.
+
+## E14 · Authored calendar day
+
+Two regression tests failed on the earlier publisher because it ignored creation dates. The new checks exercise a leap day, invalid dates, missing legacy fields, a client travelling across time zones and a later edit from an older client. The display formatter returned the same writing day with Los Angeles and Kiritimati as the default time zones. Repeated libSQL migrations retained IDs, timestamps, revisions and text. The Worker passed the D1 round trip. Browser automation on this Mac could not start because its Playwright WebKit executable was missing. Repeat the mobile checks when the browser runtime is available.

@@ -3,7 +3,8 @@ export interface Fragment {
   id: string
   revision: number
   text: string
-  publishedAt: number // epoch ms
+  writtenOn?: string | null // YYYY-MM-DD on the Mac, independent of the reader's time zone
+  publishedAt: number // epoch ms, used for recency
   updatedAt: number
   words: number
 }

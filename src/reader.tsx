@@ -3,16 +3,12 @@ import type { Preferences } from './reading.ts'
 import { Trail, readPreferences, reset, save, settingsKey } from './reading.ts'
 import { atEdge, edgeTolerance, swipeTurn, WheelTurn } from './gesture.ts'
 import type { Feed } from './types.ts'
+import { dateLabel } from './date.ts'
 import './reader.css'
 
 // The reader restores the feed and article offsets after the async feed loads.
 if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual'
 
-const dateFormat = new Intl.DateTimeFormat('en-US', {
-  month: 'long',
-  day: 'numeric',
-  year: 'numeric',
-})
 const icons = {
   heart:
     'M20.4 5.6a5.7 5.7 0 0 0-8.4.5A5.7 5.7 0 0 0 3.6 5.6C.8 8.6 2 12 4.1 14.3L12 21.1l7.9-6.8C22 12 23.2 8.6 20.4 5.6Z',
@@ -342,8 +338,8 @@ function Book({ trail }: { trail: Trail }) {
   return (
     <>
       {active && (
-        <time dateTime={new Date(active.publishedAt).toISOString()}>
-          {dateFormat.format(active.publishedAt)}
+        <time dateTime={active.writtenOn ?? new Date(active.publishedAt).toISOString()}>
+          {dateLabel(active)}
         </time>
       )}
       <div
@@ -360,7 +356,7 @@ function Book({ trail }: { trail: Trail }) {
               className="leaf"
               tabIndex={!atEnd && i === index ? 0 : -1}
               key={p.id}
-              aria-label={dateFormat.format(f.publishedAt)}
+              aria-label={dateLabel(f)}
               aria-current={!atEnd && i === index ? 'true' : undefined}
             >
               <div className="sheet">

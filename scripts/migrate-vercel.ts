@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { migrate } from './schema.ts'
 import { turso } from '../server/vercel.ts'
 
 // Only production builds can initialize the reader. No demo data, personal
@@ -11,10 +11,7 @@ if (process.env.VERCEL_ENV === 'production') {
     )
   const db = turso(process.env)
   try {
-    const schema = readFileSync(new URL('../migrations/0001.sql', import.meta.url), 'utf8')
-    await db.executeMultiple(schema)
-    await db.execute('SELECT id, revision FROM fragments LIMIT 0')
-    await db.execute('SELECT impressionId, sequence FROM impressions LIMIT 0')
+    await migrate(db)
   } catch {
     throw new Error('Could not initialize the production reader schema. Check the database settings.')
   } finally {

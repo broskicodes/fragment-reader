@@ -20,7 +20,9 @@ const mf = new Miniflare(
 )
 try {
   const db = await mf.getD1Database('DB')
-  const sql = readFileSync('migrations/0001.sql', 'utf8')
+  const sql = ['0001', '0002']
+    .map((n) => readFileSync('migrations/' + n + '.sql', 'utf8'))
+    .join('\n')
     .split(';')
     .map((s) => s.trim())
     .filter(Boolean)

@@ -2,6 +2,10 @@
 
 This log preserves the original choices and subsequent revisions. For a future change, add a dated entry with the affected version, evidence, expected effect, tradeoff and condition for revisiting it. Link the corresponding [experiment](EXPERIMENTS.md) and preserve previous decisions.
 
+## D19 · Show the day the author wrote each piece · 2027-01-01
+
+The server assigned the same display date to pieces published in a batch. The Mac now captures the entry's original calendar day in its local time zone at confirmation. Store it as `writtenOn` so everyone sees the same day. Keep publication recency for ranking and track edits independently. Later updates fill missing dates but preserve known ones, including when the author travels. Revisit if the author needs to edit the original date. See [E14](EXPERIMENTS.md).
+
 ## D18 · Hosting under the author's account · 2026-12-31
 
 Use the author's Vercel project linked to their GitHub repository and a separate Turso database. This preserves SQLite queries, ownership and deployment controls. Publishing starts empty and requires explicit confirmation for every piece. Keep the local preview independent. Vercel runs the existing local feature analysis. Revisit semantic enrichment if the relevance tests warrant the cost. See [E13](EXPERIMENTS.md).

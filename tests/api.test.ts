@@ -244,3 +244,31 @@ test('maintenance expires old observations while preserving the publication and 
   )
   assert.equal((await feed()).fragments[0].id, id)
 })
+
+test('the Mac calendar date is validated and survives travel, edits and older clients', async (t) => {
+  const { send, put, feed } = setup(t)
+  const write = (writtenOn: unknown, revision = 0) =>
+    send(publication, 'PUT', publisher, { text: 'Another day', revision, writtenOn })
+  for (const invalid of [null, 42, '2025-02-29', '2025-01-32', '2025-1-2', '2025-01-01T00:00:00Z'])
+    assert.equal((await write(invalid)).status, 400)
+  assert.equal((await write('2024-02-29')).status, 201)
+  const original = (await feed()).fragments[0]
+  assert.equal(original.writtenOn, '2024-02-29')
+  assert.equal((await write('2024-03-01', 1)).status, 200)
+  assert.equal((await put('Revision by older Mac', 2)).status, 200)
+  const current = (await feed()).fragments[0]
+  assert.equal(current.writtenOn, original.writtenOn)
+  assert.equal(current.publishedAt, original.publishedAt)
+  assert.equal(current.id, original.id)
+})
+
+test('the next Mac update can supply a missing date on a legacy publication', async (t) => {
+  const { send, put, feed } = setup(t)
+  await put('Old client')
+  const original = (await feed()).fragments[0]
+  assert.equal(original.writtenOn, null)
+  await send(publication, 'PUT', publisher, { text: 'Edited', revision: 1, writtenOn: '2023-10-20' })
+  const updated = (await feed()).fragments[0]
+  assert.equal(updated.writtenOn, '2023-10-20')
+  assert.equal(updated.publishedAt, original.publishedAt)
+})

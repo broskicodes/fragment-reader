@@ -7,7 +7,7 @@ One React application serves the mobile reader at `/`, shareable pages at `/f/{i
 | Request | Access | Purpose |
 | --- | --- | --- |
 | `GET /api/publish/{entryUUID}` | Publisher token | Look up the latest public snapshot by the Mac entry's stable UUID. A 404 means unpublished. |
-| `PUT /api/publish/{entryUUID}` | Publisher token | Submit text and expected revision. Zero creates a publication. Updates require the current revision. |
+| `PUT /api/publish/{entryUUID}` | Publisher token | Submit text, expected revision and the optional ISO calendar day `writtenOn` (YYYY-MM-DD). Zero creates a publication. Updates require the current revision. |
 | `GET /api/feed` | Public | Return the published collection, pairwise scores, catalog version and experiment settings. |
 | `POST /api/impressions` | Public write, subject to browser reporting policy | Send one cumulative checkpoint of a visible impression. |
 | `GET /api/admin/metrics?days=30` | Dashboard token | Return grouped report data for 7, 30 or 90 UTC calendar days. |
@@ -20,7 +20,7 @@ Development and built preview share a persistent SQLite database on this Mac. St
 
 ## Publication lifecycle
 
-1. The Mac sends the selected snapshot on an explicit publish or update. The public page gets an independent ID. Revisions retain the public link and original publication date. The database checks the expected revision within the write. On a 409, fetch the latest snapshot before asking the author to reconcile the change.
+1. The Mac sends the selected snapshot on an explicit publish or update. The public page gets an independent ID. Revisions retain the public link, original publication time and first known writing date. The Mac sends the creation day displayed locally. The reader displays that date in every time zone and falls back to the publication time for older clients. Feed recency still uses `publishedAt`. The database checks the expected revision within the write. On a 409, fetch the latest snapshot before asking the author to reconcile the change.
 2. [Storage](../server/storage.ts) records the latest text and local analysis together. If the AI binding is configured, [analysis](../server/analysis.ts) sends a sample of the published text for structured extraction and embeddings. A delayed job can apply its results only to the corresponding pending revision. Incomplete enrichment remains retryable.
 3. A feed request hashes the public records and analyses to detect changes. The server builds or reuses an in-memory similarity index for that catalog. The public response omits the Mac UUID, model output and underlying vectors. All published texts are available to anyone who requests the feed.
 

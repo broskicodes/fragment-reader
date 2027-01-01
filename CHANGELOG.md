@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show each entry’s original Mac calendar day across time zones. Publishing and editing times stay separate.
+
 - Require a fresh, deliberate gesture at the end of a fragment. Small nudges and leftover momentum stay on the same page.
 - Added Vercel Functions, a Turso database adapter and daily cleanup. Hosted data starts empty and stays separate from local preview.
 

@@ -64,6 +64,12 @@ async function parse(req: Request, max: number) {
     return
   }
 }
+function validDay(day: unknown) {
+  if (typeof day !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day)) return false
+  const date = new Date(day + 'T00:00:00Z')
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day
+}
+
 const integer = (n: unknown, min: number, max: number) =>
   typeof n === 'number' && Number.isSafeInteger(n) && n >= min && n <= max
 const unit = (n: unknown) => typeof n === 'number' && n >= 0 && n <= 1
@@ -168,7 +174,9 @@ export async function api(req: Request, s: Settings, now = Date.now()): Promise<
       if (!body || typeof body.text !== 'string' || !body.text.trim() || !integer(body.revision, 0, 1e9))
         return error(400, 'Provide nonempty text and a revision.')
       if (encoder.encode(body.text).length > 100000) return error(413, 'Text exceeds 100,000 bytes.')
-      const result = await publish(s, entry, body.text, body.revision)
+      if (body.writtenOn !== undefined && !validDay(body.writtenOn))
+        return error(400, 'Expected a YYYY-MM-DD writing date.')
+      const result = await publish(s, entry, body.text, body.revision, body.writtenOn)
       return result
         ? respond(result, body.revision === 0 ? 201 : 200)
         : error(409, 'This entry changed. Check the published version.')

@@ -17,7 +17,7 @@ const origin = 'http://127.0.0.1:' + port
 const db = openDatabase(join(folder, 'reader.sqlite'))
 const links: string[] = []
 for (const [i, text] of sample.entries()) {
-  const row = await publish({ db }, crypto.randomUUID(), text, 0)
+  const row = await publish({ db }, crypto.randomUUID(), text, 0, i === 0 ? '2024-02-29' : undefined)
   assert(row)
   links.push(origin + '/f/' + row.id)
   await db.run(
@@ -59,6 +59,7 @@ try {
     ]) {
       const page = await browser.newPage({
         viewport: { width, height },
+        timezoneId: width < 600 ? 'America/Los_Angeles' : 'Pacific/Kiritimati',
         isMobile: width < 600,
         hasTouch: width < 600,
         reducedMotion: 'reduce',
@@ -112,6 +113,8 @@ try {
         0,
       )
       const date = page.locator('time')
+      assert.equal(await date.textContent(), 'February 29, 2024')
+      assert.equal(await date.getAttribute('datetime'), '2024-02-29')
       const dateBox = (await date.boundingBox())!
       assert(dateBox.x <= 48 && dateBox.y <= 48 && dateBox.height < 20)
       assert.equal(await date.textContent(), await pageNow.getAttribute('aria-label'))

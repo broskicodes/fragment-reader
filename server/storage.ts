@@ -8,7 +8,7 @@ import {
   type Analysis,
 } from './analysis.ts'
 
-export type Value = string | number
+export type Value = string | number | null
 export interface Database {
   all<T>(query: string, ...params: Value[]): Promise<T[]>
   run(query: string, ...params: Value[]): Promise<void>
@@ -24,7 +24,7 @@ export interface Settings {
 }
 type Row = Omit<Fragment, 'words'> & { analysis: string }
 type Publication = Pick<Fragment, 'id' | 'text' | 'revision'>
-const fields = 'id, text, revision, publishedAt, updatedAt'
+const fields = 'id, text, revision, writtenOn, publishedAt, updatedAt'
 const encoder = new TextEncoder()
 export const words = (s: string) => s.match(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu)?.length ?? 0
 export async function fragments(db: Database): Promise<Fragment[]> {
@@ -64,14 +64,20 @@ export async function lookup(db: Database, entry: string) {
 
 // Compare-and-swap in the write statement protects against a concurrent update
 // even when another Mac and this Mac checked the same revision moments apart.
-export async function publish(s: Settings, entry: string, text: string, revision: number) {
+export async function publish(
+  s: Settings,
+  entry: string,
+  text: string,
+  revision: number,
+  writtenOn: string | null = null,
+) {
   const now = Date.now()
   const local = JSON.stringify(analyzeLocal(text))
   const pending = s.ai ? 1 : 0
   const [updated] =
     revision === 0
       ? await s.db.all<Publication>(
-          'INSERT INTO fragments (id,entry,revision,text,publishedAt,updatedAt,analysis,pending) VALUES (?,?,1,?,?,?,?,?) ON CONFLICT(entry) DO NOTHING RETURNING id,revision,text',
+          'INSERT INTO fragments (id,entry,revision,text,publishedAt,updatedAt,analysis,pending,writtenOn) VALUES (?,?,1,?,?,?,?,?,?) ON CONFLICT(entry) DO NOTHING RETURNING id,revision,text',
           crypto.randomUUID().replaceAll('-', '').slice(0, 16),
           entry,
           text,
@@ -79,13 +85,15 @@ export async function publish(s: Settings, entry: string, text: string, revision
           now,
           local,
           pending,
+          writtenOn,
         )
       : await s.db.all<Publication>(
-          'UPDATE fragments SET text=?, revision=revision+1, updatedAt=?,analysis=?, pending=? WHERE entry=? AND revision=? RETURNING id,revision,text',
+          'UPDATE fragments SET text=?, revision=revision+1, updatedAt=?,analysis=?, pending=?, writtenOn=COALESCE(writtenOn,?) WHERE entry=? AND revision=? RETURNING id,revision,text',
           text,
           now,
           local,
           pending,
+          writtenOn,
           entry,
           revision,
         )
