@@ -1,6 +1,6 @@
 // Browser test fixtures. Only load these into a disposable test database.
 export const sample = [
-  'From the ground, the hills behind our house looked like a single, unbroken line.\n\nThe first time I flew over them, I saw all the little valleys folded in between. Whole roads I’d never taken. A lake. Someone’s red roof.\n\nI think about that sometimes when I’m sure I know a place.',
+  'From the ground, the hills behind our house looked like a single, unbroken line.\r\n  The first time I flew over them, I saw all the little valleys folded in between. Whole roads I’d never taken. A lake. Someone’s red roof.\n\nI think about that sometimes when I’m sure I know a place.',
   'I sold the plane in June. Every morning I still check the wind.',
   'The coffee shop across the street has changed hands three times in five years. Each owner has painted the front door a different shade of blue.\n\nUnderneath the brass handle you can see them all.',
   'The city is quiet at six. It’s the only time you can hear the newspaper hit the step on the other side of the street.',

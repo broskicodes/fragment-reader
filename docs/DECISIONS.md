@@ -2,6 +2,12 @@
 
 This log preserves the original choices and subsequent revisions. For a future change, add a dated entry with the affected version, evidence, expected effect, tradeoff and condition for revisiting it. Link the corresponding [experiment](EXPERIMENTS.md) and preserve previous decisions.
 
+## D11 · Paragraphs and reading width · 2026-12-31
+
+The author found the page dense. A single Return had the same visual weight as a line wrap. Render each nonempty authored line as a paragraph, with a 1em gap and an extra 0.75em per blank line. Preserve the source text and indentation. Let the browser wrap each paragraph at the selected text size.
+
+Use a 1.68 line height, normal letter spacing, slightly lighter type and a 26em column on larger screens. Long pieces can require more scrolling. See [E07](EXPERIMENTS.md) for the checks. Revisit spacing if short lines such as verse feel disconnected. The stored text, ranking and reporting policy are unchanged.
+
 ## Reader layout and reporting · `reading-v2` · 2026-12-31
 
 These changes follow author direction. See [E06](EXPERIMENTS.md) for local checks and open measurement questions. The ranking and analysis versions remain unchanged.

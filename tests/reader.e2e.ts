@@ -77,6 +77,18 @@ try {
       const pageNow = page.locator('article[aria-current=true]')
       await pageNow.getByText(/From the ground/).waitFor()
       await capture(page, 'reader-' + width)
+      const prose = pageNow.locator('.prose')
+      const paragraphs = prose.locator('p')
+      assert.equal(await prose.textContent(), sample[0])
+      assert.equal(await paragraphs.count(), 3)
+      assert.match(await paragraphs.nth(1).innerText(), /  The first time I flew/)
+      const [single, blank] = await paragraphs.evaluateAll((nodes) => {
+        const em = parseFloat(getComputedStyle(nodes[0]).fontSize)
+        const [first, second, third] = nodes.map((node) => node.getBoundingClientRect())
+        return [(second.top - first.bottom) / em, (third.top - second.bottom) / em]
+      })
+      assert(single >= 0.3, 'a single newline should separate paragraphs')
+      assert(blank >= single + 0.15, 'a blank line should provide extra spacing')
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
       await page.getByLabel('Like', { exact: true }).click()
       assert.equal(await page.getByLabel('Like', { exact: true }).getAttribute('aria-pressed'), 'true')

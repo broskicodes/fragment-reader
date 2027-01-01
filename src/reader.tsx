@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import type { Preferences } from './reading.ts'
 import { Trail, readPreferences, reset, save, settingsKey } from './reading.ts'
 import type { Feed } from './types.ts'
@@ -61,6 +61,25 @@ function follow(scroller: HTMLDivElement, index: number, direction: 1 | -1) {
     behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
   })
 }
+
+// Keep the original separators as text nodes. Only authored returns create
+// paragraphs, so wrapping at a different width never introduces a new gap.
+const Prose = memo(function Prose({ text }: { text: string }) {
+  return (
+    <div className="prose" dir="auto">
+      {text.split(/(\r\n|[\r\n])/).map((line, i) => {
+        if (i % 2) return line
+        if (!line.trim())
+          return (
+            <span key={i} aria-hidden="true">
+              {line}
+            </span>
+          )
+        return <p key={i}>{line}</p>
+      })}
+    </div>
+  )
+})
 
 function Book({ trail }: { trail: Trail }) {
   const [, draw] = useReducer((n) => n + 1, 0)
@@ -225,9 +244,7 @@ function Book({ trail }: { trail: Trail }) {
               aria-label={dateFormat.format(f.publishedAt)}
               aria-current={!atEnd && i === index ? 'true' : undefined}
             >
-              <div className="prose" dir="auto">
-                {f.text}
-              </div>
+              <Prose text={f.text} />
             </article>
           )
         })}

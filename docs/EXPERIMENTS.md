@@ -51,3 +51,9 @@ The default label `reading-v2` separates the new collection policy from the init
 - WebKit at 320 × 568, 390 × 844 and 1360 × 890 opened the reader from an old local sample URL. It checked the first checkpoint, delivery to the private report, date and action placement, like state and share targets across backscroll. With large type, the final line remained reachable above the controls. Separate browser sessions with a saved refusal or Global Privacy Control sent no impression requests.
 - Temporary journal tests covered word and line break preservation, original dates, skips, transaction rollback, repeated import and revision-safe updates. The Worker dry run and local D1 tests passed with synthetic data. Physical phone testing and hosted traffic remain unverified.
 - Review the first-position share of recorded views before interpreting changes in overall engagement. Reporting coverage, presentation and the source of local writing changed together. Raw before-and-after differences cannot identify a ranking effect.
+
+## E07 · Paragraph spacing · Verified locally
+
+- The previous renderer showed the test passage as one text block. The new regression expected three paragraphs and found zero paragraph elements before the change.
+- With [D11](DECISIONS.md), the same WebKit test passed at 320 × 568, 390 × 844 and 1360 × 890. It checks the original text including CRLF, LF and indentation, then measures the gaps after a single Return and a blank line. Large type still lets readers reach the last line before advancing. All 45 automated tests also passed.
+- These checks establish layout behavior. The author’s assessment of the reading experience is still the main signal. Extra space changes how far readers have to scroll, which can affect coverage and completion estimates independently of recommendation quality.
