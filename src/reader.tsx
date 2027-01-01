@@ -38,28 +38,23 @@ function Icon({ name }: { name: keyof typeof icons }) {
   )
 }
 
+// Articles keep their own native scroll position. At an edge the browser
+// passes the next gesture to the snapping feed. Keys and taps do the same.
+const edgeTolerance = 2
+
 function follow(scroller: HTMLDivElement, index: number, direction: 1 | -1) {
   const page = scroller.children[index] as HTMLElement
   if (!page) return
-  const height = scroller.clientHeight
-  const offset = page.offsetTop - scroller.scrollTop
-  const within = direction === 1 ? offset + page.offsetHeight - height > 6 : offset < -6
+  const bottom = page.scrollHeight - page.clientHeight
+  const within = direction === 1 ? bottom - page.scrollTop : page.scrollTop
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+  if (within > edgeTolerance) {
+    const step = direction * page.clientHeight * 0.72
+    page.scrollTo({ top: Math.max(0, Math.min(bottom, page.scrollTop + step)), behavior })
+    return
+  }
   const next = scroller.children[index + direction] as HTMLElement | undefined
-  // Clamp to the end of an oversized page before advancing, even if
-  // only a little of its last paragraph is below the viewport.
-  const inside = Math.min(
-    page.offsetTop + page.offsetHeight - height,
-    Math.max(page.offsetTop, scroller.scrollTop + direction * height * 0.72),
-  )
-  const top = within
-    ? inside
-    : next
-      ? next.offsetTop + (direction < 0 ? Math.max(0, next.offsetHeight - height) : 0)
-      : page.offsetTop
-  scroller.scrollTo({
-    top,
-    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-  })
+  if (next) scroller.scrollTo({ top: next.offsetTop, behavior })
 }
 
 // Keep the original separators as text nodes. Only authored returns create
@@ -89,12 +84,21 @@ function Book({ trail }: { trail: Trail }) {
   const [hint, setHint] = useState('')
   const [fallback, setFallback] = useState('')
   const [atEnd, setAtEnd] = useState(false)
+  const [position, setPosition] = useState<'fits' | 'more' | 'bottom'>('fits')
   const dialog = useRef<HTMLDialogElement>(null)
   const notice = useRef(0)
   const pages = trail.next ? [...trail.pages, trail.next] : trail.pages
   const current = pages[index]
   const active = !atEnd && current ? trail.items.get(current.id) : undefined
   const liked = !!trail.history[current?.id]?.liked
+  const cue =
+    position === 'more'
+      ? 'Keep reading'
+      : position === 'bottom'
+        ? index + 1 < pages.length
+          ? 'Next fragment'
+          : 'Finish'
+        : ''
   const inform = (s: string) => {
     setHint(s)
     window.clearTimeout(notice.current)
@@ -103,6 +107,30 @@ function Book({ trail }: { trail: Trail }) {
   useEffect(() => {
     if (fallback) dialog.current?.showModal()
   }, [fallback])
+  useLayoutEffect(() => {
+    const page = scroll.current!.children[index]
+    const prose = page?.querySelector('.prose')
+    if (!active || !prose) {
+      setPosition('fits')
+      return
+    }
+    const measure = () => {
+      const max = page.scrollHeight - page.clientHeight
+      setPosition(
+        max <= edgeTolerance ? 'fits' : max - page.scrollTop > edgeTolerance ? 'more' : 'bottom',
+      )
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(page)
+    observer.observe(prose)
+    page.addEventListener('scroll', measure, { passive: true })
+    return () => {
+      observer.disconnect()
+      page.removeEventListener('scroll', measure)
+    }
+  }, [index, active])
+
   useLayoutEffect(() => {
     const el = scroll.current!
     const move = () => {
@@ -114,14 +142,17 @@ function Book({ trail }: { trail: Trail }) {
       if (!c) return
       const now = performance.now()
       const viewport = el.getBoundingClientRect()
-      const box = el.children[c.position]?.querySelector('.prose')?.getBoundingClientRect()
+      const page = el.children[c.position]
+      const box = page?.querySelector('.prose')?.getBoundingClientRect()
       if (!box || !box.height) return
+      // During a page turn, only count the visible part of this article.
+      const frame = page.getBoundingClientRect()
       const visible = !document.hidden && !paused.current && !document.querySelector('dialog[open]')
       c.attention.sample(
         now,
         visible,
-        Math.max(0, (viewport.top - box.top) / box.height),
-        Math.min(1, (viewport.bottom - box.top) / box.height),
+        Math.max(0, (Math.max(viewport.top, frame.top) - box.top) / box.height),
+        Math.min(1, (Math.min(viewport.bottom, frame.bottom) - box.top) / box.height),
       )
       if (
         visible &&
@@ -157,6 +188,13 @@ function Book({ trail }: { trail: Trail }) {
       }
       sample()
     }
+    // Element scroll events do not bubble. Inner scrolling must count as
+    // reading activity without re-entering the fragment or reordering it.
+    const scrollText = (event: Event) => {
+      if (!trail.current || event.target !== el.children[trail.current.position]) return
+      move()
+      sample()
+    }
     const visibility = () => {
       if (document.hidden) {
         sample()
@@ -166,10 +204,11 @@ function Book({ trail }: { trail: Trail }) {
     const saveNow = () => trail.checkpoint()
     const arrows = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return
+      const space = e.key === ' ' && !(e.target as HTMLElement)?.closest('button, input, a')
       const dir =
-        e.key === 'ArrowDown' || e.key === 'PageDown'
+        e.key === 'ArrowDown' || e.key === 'PageDown' || (space && !e.shiftKey)
           ? 1
-          : e.key === 'ArrowUp' || e.key === 'PageUp'
+          : e.key === 'ArrowUp' || e.key === 'PageUp' || (space && e.shiftKey)
             ? -1
             : 0
       if (dir) {
@@ -181,6 +220,7 @@ function Book({ trail }: { trail: Trail }) {
     locate()
     const timer = setInterval(sample, 300)
     el.addEventListener('scroll', locate, { passive: true })
+    el.addEventListener('scroll', scrollText, { capture: true, passive: true })
     el.addEventListener('pointerdown', move)
     window.addEventListener('pagehide', saveNow)
     document.addEventListener('visibilitychange', visibility)
@@ -189,6 +229,7 @@ function Book({ trail }: { trail: Trail }) {
       clearInterval(timer)
       clearTimeout(notice.current)
       el.removeEventListener('scroll', locate)
+      el.removeEventListener('scroll', scrollText, true)
       el.removeEventListener('pointerdown', move)
       window.removeEventListener('pagehide', saveNow)
       document.removeEventListener('visibilitychange', visibility)
@@ -222,6 +263,7 @@ function Book({ trail }: { trail: Trail }) {
   function restart() {
     trail.restart()
     trail.enter(0)
+    for (const page of Array.from(scroll.current!.children)) page.scrollTop = 0
     scroll.current!.scrollTop = 0
     setIndex(0)
     setAtEnd(false)
@@ -234,17 +276,26 @@ function Book({ trail }: { trail: Trail }) {
           {dateFormat.format(active.publishedAt)}
         </time>
       )}
-      <div ref={scroll} className="pages" role="region" aria-label="Reading feed" tabIndex={0}>
+      <div
+        ref={scroll}
+        className="pages"
+        role="region"
+        aria-label="Reading feed"
+        data-more={position === 'more' || undefined}
+      >
         {pages.map((p, i) => {
           const f = trail.items.get(p.id)!
           return (
             <article
               className="leaf"
+              tabIndex={!atEnd && i === index ? 0 : -1}
               key={p.id}
               aria-label={dateFormat.format(f.publishedAt)}
               aria-current={!atEnd && i === index ? 'true' : undefined}
             >
-              <Prose text={f.text} />
+              <div className="sheet">
+                <Prose text={f.text} />
+              </div>
             </article>
           )
         })}
@@ -260,9 +311,10 @@ function Book({ trail }: { trail: Trail }) {
       <footer>
         <button
           className="turn"
-          aria-label={atEnd ? 'Previous fragment' : 'Scroll down'}
+          aria-label={atEnd ? 'Previous fragment' : cue || 'Scroll down'}
           onClick={() => follow(scroll.current!, atEnd ? pages.length : index, atEnd ? -1 : 1)}
         >
+          {cue && !atEnd && <span>{cue}</span>}
           <Icon name={atEnd ? 'up' : 'down'} />
         </button>
         {active && (

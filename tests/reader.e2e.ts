@@ -9,6 +9,7 @@ import { webkit, type Page } from 'playwright'
 import { openDatabase } from '../server/sqlite.ts'
 import { publish } from '../server/storage.ts'
 import { sample } from './sample.ts'
+import { checkSwipes } from './swipe.ts'
 const folder = mkdtempSync(join(tmpdir(), 'reader-tests-'))
 const port = process.env.TEST_PORT || '4268'
 const origin = 'http://127.0.0.1:' + port
@@ -158,6 +159,10 @@ try {
       assert.equal(page.url(), second)
       await page.goto(links.at(-1)!)
       await pageNow.getByText(/forgotten about the ferry/).waitFor()
+      const frame = (await page.locator('.pages').boundingBox())!
+      assert(frame.y > height * 0.12 && frame.y + frame.height < height * 0.88)
+      const more = page.getByRole('button', { name: 'Keep reading' })
+      await more.waitFor()
       await capture(page, 'long-' + width)
       await settings.click()
       await page.getByRole('button', { name: 'Large' }).click()
@@ -171,23 +176,24 @@ try {
               document.querySelector('.pages')!.getBoundingClientRect().top,
           ),
       )
-      await page.keyboard.press('ArrowDown')
-      await page.waitForFunction(() => document.querySelector('.pages')!.scrollTop > 0)
+      // A recommendation may already have selected this deep link at position two.
+      // In that case WebKit restores its feed offset when navigating to the same URL.
+      const feedTop = await pageNow.evaluate((node) => (node as HTMLElement).offsetTop)
+      assert.equal(await page.locator('.pages').evaluate((node) => node.scrollTop), feedTop)
+      await more.click()
+      await page.waitForFunction(
+        () => document.querySelector('article[aria-current=true]')!.scrollTop > 0,
+      )
+      assert.equal(await page.locator('.pages').evaluate((node) => node.scrollTop), feedTop)
       assert.deepEqual(await actions.boundingBox(), box)
       assert.deepEqual(await date.boundingBox(), dateBox)
       assert.equal(page.url(), links.at(-1))
       // Keyboard navigation must stop at the end of the long article before advancing.
       for (let i = 0; i < 32; i++) {
-        const remaining = await pageNow.evaluate((node) => {
-          const parent = node.parentElement!
-          return (
-            (node as HTMLElement).offsetTop +
-            (node as HTMLElement).offsetHeight -
-            parent.clientHeight -
-            parent.scrollTop
-          )
-        })
-        if (remaining < 6) break
+        const remaining = await pageNow.evaluate(
+          (node) => node.scrollHeight - node.clientHeight - node.scrollTop,
+        )
+        if (remaining <= 2) break
         await page.keyboard.press('ArrowDown')
         await page.evaluate(
           () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
@@ -204,6 +210,8 @@ try {
               document.querySelector('.pages')!.getBoundingClientRect().bottom,
           ),
       )
+      await page.getByRole('button', { name: 'Next fragment' }).waitFor()
+      assert.equal(await more.count(), 0)
       await capture(page, 'last-line-' + width)
       await page.keyboard.press('ArrowDown')
       await page.waitForFunction((url) => location.href !== url, links.at(-1)!)
@@ -244,6 +252,7 @@ try {
       assert.deepEqual(attempts, [])
     }
     assert.deepEqual(errors, [])
+    await checkSwipes(origin, links)
   } finally {
     await browser.close()
   }

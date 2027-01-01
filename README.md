@@ -1,6 +1,6 @@
 # Fragment Reader
 
-A phone-first collection of published pieces from [Fragments for Mac](https://github.com/broskicodes/fragments). Scroll down to read another piece and back up to revisit the sequence you saw. A direct link opens the selected piece first. Each page puts the date at the upper left and Like and Share at the lower right. Use **Aa** to adjust type. Light and dark themes are available. Likes have no public count.
+A phone-first collection of published pieces from [Fragments for Mac](https://github.com/broskicodes/fragments). Scroll down to read another piece and back up to revisit the sequence you saw. A long piece scrolls within the center of the page. Swipe up or tap **Keep reading** until the last lines are visible. Swipe again to advance. Returning to a piece restores its scroll position within that session. A direct link opens the selected piece first. Each page puts the date at the upper left and Like and Share at the lower right. Use **Aa** to adjust type. Light and dark themes are available. Likes have no public count.
 
 ## Try it locally
 
@@ -19,7 +19,9 @@ The server prints the path to a local keys file. Use its **analyst** value to op
 
 ## Publish or update an individual entry
 
-In Fragments 0.3.0, choose **File → Publishing Settings…** and enter the site origin and its **publisher** value. Click **Publish** in the bottom bar, review the snapshot and confirm. An edit makes **Update** available and preserves the public link. Local preview links work only on the same Mac. A remote reader needs an HTTPS deployment.
+With the local reader running at its default address, Fragments 0.3.1 connects automatically on this Mac. Click **Publish** or **Update**, then click **Confirm** in the same spot within five seconds. The first click arms the button. Editing, switching entries or waiting cancels the confirmation. **Published** means the saved reader copy matches the active text. An update keeps its link.
+
+The default destination is this Mac only. For a hosted site, the optional **File → Publishing Settings…** menu configures a separate HTTPS origin and publisher credential. Local credentials stay on this Mac.
 
 ## How the feed learns
 
@@ -34,8 +36,8 @@ The dashboard shows aggregates. Run `npm run report -- 30` against the local ser
 | Command | Purpose |
 | --- | --- |
 | `npm run check` | Type-check, build and run deterministic tests |
-| `npx playwright install webkit` | Install the test browser once |
-| `npm run e2e` | Exercise the built reader and dashboard in WebKit at three viewport sizes with a temporary SQLite database |
+| `npx playwright install webkit chromium` | Install the test browsers once |
+| `npm run e2e` | Exercise the reader and dashboard in WebKit at three sizes and check touch swipes in Chromium against a temporary database |
 | `npm run worker:check` | Build and dry-run the Worker, then exercise the bundled API in an isolated D1 emulator |
 | `npm run import:local` | Explicitly copy missing saved entries to this Mac's local preview |
 | `npm run preview` | Run the built site against the same local database as development |

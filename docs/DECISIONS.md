@@ -2,6 +2,16 @@
 
 This log preserves the original choices and subsequent revisions. For a future change, add a dated entry with the affected version, evidence, expected effect, tradeoff and condition for revisiting it. Link the corresponding [experiment](EXPERIMENTS.md) and preserve previous decisions.
 
+## D12 · Scrolling long pieces · 2026-12-31
+
+The author wants margins and an obvious indication that more text is available. Cap the reading area at 72% of the dynamic viewport height or 46rem, with extra clearance for controls on shorter screens. A fading lower edge and **Keep reading** identify overflow. The cue advances the text in overlapping steps and changes at the end.
+
+Each article scrolls natively inside a vertically snapping feed. Browser gesture handling preserves momentum and allows the next swipe at the boundary to reach the feed. Backtracking preserves the article's position. The first prototype with a single scroller could skip the last lines on a fast swipe. See [E08](EXPERIMENTS.md). Check this behavior on physical phones before assuming identical gesture handling in every browser.
+
+## D13 · Local publishing · 2026-12-31
+
+The author wants to send the active piece without entering connection details or leaving the editor. The Mac client reads the local publisher key for the fixed loopback destination only. It can check the selected entry there without transmitting draft text. Two clicks within five seconds confirm the snapshot. Cancel pending confirmation on a draft change or loss of focus. The API still checks the expected revision on every write. Revisit the default destination when there is an approved hosted site.
+
 ## D11 · Paragraphs and reading width · 2026-12-31
 
 The author found the page dense. A single Return had the same visual weight as a line wrap. Render each nonempty authored line as a paragraph, with a 1em gap and an extra 0.75em per blank line. Preserve the source text and indentation. Let the browser wrap each paragraph at the selected text size.

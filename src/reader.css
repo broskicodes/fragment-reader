@@ -107,6 +107,10 @@
 }
 .reader .pages {
   position: relative;
+  align-self: center;
+  min-height: 0;
+  height: min(72vh, 46rem, 100% - 2.5rem);
+  height: min(72dvh, 46rem, 100% - 2.5rem);
   overflow-y: auto;
   overscroll-behavior-y: contain;
   scroll-snap-type: y mandatory;
@@ -117,14 +121,26 @@
     to bottom,
     transparent,
     black var(--fade),
-    black calc(100% - var(--fade)),
+    black calc(100% - var(--bottom-fade, var(--fade))),
     transparent
   );
 }
-.pages::-webkit-scrollbar {
+.reader .pages[data-more] {
+  --bottom-fade: clamp(2.75rem, 7vh, 4rem);
+}
+.pages::-webkit-scrollbar,
+.leaf::-webkit-scrollbar {
   display: none;
 }
-.leaf,
+.leaf {
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: none;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.sheet,
+.ending,
 .landing {
   min-height: 100%;
   display: flex;
@@ -134,8 +150,6 @@
   padding-block: var(--fade);
   padding-left: max(env(safe-area-inset-left), var(--edge));
   padding-right: max(env(safe-area-inset-right), var(--edge));
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
 }
 .prose {
   width: min(100%, 26em);
@@ -185,7 +199,11 @@
   grid-column: 2;
   color: var(--muted);
 }
+.reader .turn span {
+  font: 425 0.94rem/1.2 var(--serif);
+}
 .reader .turn svg {
+  height: 18px;
   width: 19px;
   stroke-width: 1.35;
 }
@@ -270,11 +288,6 @@
   padding: 10px;
   width: 100%;
   font-size: 16px;
-}
-@media (max-height: 480px) {
-  .reader .pages {
-    scroll-snap-type: y proximity;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .reader * {

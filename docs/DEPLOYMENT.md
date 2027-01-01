@@ -8,7 +8,7 @@ Both modes default to `http://127.0.0.1:4173` and share `~/Library/Application S
 
 Run `npm run import:local` without arguments only when the author wants a local preview of saved writing. It skips blank entries and conflict copies, inserts missing Fragments entries with their original creation dates and leaves existing copies untouched. If an entry fails validation, the import rolls back the batch. The import makes no network requests and never synchronizes later changes. Refresh the reader to see the updated collection. Keep the server bound to loopback. Never tunnel the local feed, copy this database to a hosted instance or include private text in test output.
 
-Open `keys.json` in that directory privately. If upgrading from the original demo, use the local directory's keys for both clients. Use the publisher value only in **File → Publishing Settings…** in Fragments. Use the analyst value only on the dashboard. Never pass either value in the URL. Disconnecting the Mac clears its publisher credential. It leaves the site and existing publications intact.
+Fragments 0.3.1 reads the local publisher credential from `local/keys.json` automatically and uses it only with `http://127.0.0.1:4173`. No form is required for local use. The analyst credential is for the private dashboard. Never put either credential in a URL. A hosted site has separate credentials and requires explicit configuration.
 
 ## Cloudflare
 
